@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#253fc4" />
+    <title>ISC Holiday Pass · Passeport étudiant</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/vendor/jsqr.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="#accueil"
+          ><b>ISC<span>↗</span></b> Holiday Pass</a
+        >
+        <nav>
+          <a href="#accueil">Mon passeport</a><a href="#service">Service</a
+          ><a href="#gestion">Administration</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="app"></main>
+    <footer class="wrap">
+      <span>ISC Holiday Pass</span><span>PROGRAMME DE FIDÉLITÉ ÉTUDIANT</span>
+    </footer>
+    <dialog>
+      <form method="dialog">
+        <button class="close" aria-label="Fermer">×</button>
+      </form>
+      <div id="modal"></div>
+    </dialog>
+  </body>
+</html>
