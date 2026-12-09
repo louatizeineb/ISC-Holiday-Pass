@@ -440,3 +440,362 @@ button:hover {
     flex-wrap: wrap;
   }
 }
+
+.report {
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 16px;
+  background: var(--blue);
+  color: white;
+}
+.report h2 {
+  font-size: clamp(24px, 3vw, 40px);
+  letter-spacing: -0.05em;
+}
+.report .metrics {
+  margin-top: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.report .metric {
+  color: var(--ink);
+}
+.metric p {
+  font-size: 13px;
+  color: #586172;
+}
+.bars {
+  display: flex;
+  gap: 3px;
+  height: 140px;
+  border-bottom: 1px solid var(--line);
+  margin: 15px 0 8px;
+}
+.bars button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #eef0fa;
+  border-radius: 4px 4px 0 0;
+  padding: 0;
+}
+.bars button:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--bar);
+  background: var(--blue);
+  border-radius: 4px 4px 0 0;
+}
+.bars button:is(:hover, :focus):after {
+  background: #182c89;
+}
+.rewardCounts {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.rewardCounts b {
+  display: block;
+  font-size: 30px;
+  color: var(--blue);
+}
+#window {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 7px;
+  border-radius: 7px;
+  background: white;
+}
+
+.show-pass {
+  display: grid;
+  justify-items: center;
+  background: white;
+  color: var(--blue);
+  padding: 8px;
+  border: 1px solid var(--line);
+}
+.present-pass,
+.counter-sign {
+  text-align: center;
+  clear: both;
+}
+.present-pass img,
+.counter-sign img {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  height: auto;
+}
+.counter-sign p {
+  margin: 12px 0;
+}
+.sign-url {
+  overflow-wrap: anywhere;
+  font: 13px var(--mono);
+}
+.sign-actions {
+  display: grid;
+  gap: 10px;
+}
+@media print {
+  body:has(.counter-sign) > :not(dialog) {
+    display: none !important;
+  }
+  dialog:has(.counter-sign) {
+    display: block;
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: none;
+    background: white;
+  }
+  dialog:has(.counter-sign) > form,
+  .sign-actions {
+    display: none !important;
+  }
+  .counter-sign {
+    padding: 2cm 0;
+    font-size: 20pt;
+  }
+  .counter-sign h2 {
+    font-size: 36pt;
+  }
+  .counter-sign img {
+    width: 12cm;
+  }
+}
+
+main.wrap {
+  padding-bottom: 36px;
+}
+.signup {
+  margin-top: 24px;
+}
+.signup h1 {
+  margin-top: 0;
+}
+.signup form {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 24px;
+}
+.signup h2 {
+  font-size: 26px;
+  letter-spacing: -1px;
+}
+.signup .notice:empty,
+.stack [role='alert']:empty {
+  display: none;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 44px;
+  align-content: center;
+}
+summary:focus-visible {
+  outline: 3px solid var(--blue);
+}
+details[open] > summary {
+  margin-bottom: 12px;
+}
+.panel > summary {
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+select,
+input {
+  font-size: 16px;
+}
+select {
+  max-width: 100%;
+}
+.panel,
+.metric,
+.stack,
+.passgrid > * {
+  min-width: 0;
+}
+.show-pass {
+  justify-self: center;
+}
+progress {
+  accent-color: var(--blue);
+  width: min(100%, 260px);
+}
+.notice,
+[role='alert'] {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .head {
+    padding: 10px 0;
+  }
+  .head nav:empty {
+    display: none;
+  }
+  .head nav a,
+  .close {
+    min-height: 44px;
+  }
+  .signup {
+    margin-top: 12px;
+    padding: 22px 16px 16px;
+    gap: 18px;
+  }
+  .signup h1 {
+    font-size: clamp(42px, 11vw, 66px);
+    margin-bottom: 10px;
+  }
+  .signup form {
+    padding: 18px;
+    gap: 10px;
+  }
+  .signup form h2 {
+    font-size: 23px;
+  }
+  .signup form button,
+  .narrow button {
+    min-height: 46px;
+  }
+  .report .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .report .metric {
+    padding: 12px;
+  }
+  .report .metric strong {
+    font-size: clamp(19px, 6vw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .report .metric small {
+    letter-spacing: 0;
+  }
+  .report .metric p {
+    line-height: 1.3;
+  }
+  .section {
+    margin: 18px 0 8px;
+  }
+  .meta {
+    margin: 12px 0;
+  }
+  .passgrid {
+    gap: 12px;
+    text-align: center;
+  }
+  .qr {
+    max-width: 54vw;
+  }
+  .rewardCounts {
+    gap: 12px;
+  }
+  .rewardCounts span {
+    flex: 1;
+    min-width: 66px;
+  }
+  .scroll {
+    max-width: 100%;
+  }
+  input,
+  select,
+  .stack input {
+    font-size: 16px;
+  }
+  .panel > summary {
+    font-size: 18px;
+  }
+  dialog {
+    max-height: 90dvh;
+    overflow: auto;
+    padding: 20px;
+  }
+  .close {
+    min-width: 44px;
+  }
+}
+
+.customer-pass {
+  background: #eaf0df;
+  border-color: #cfdbba;
+}
+.customer-pass h2 {
+  margin: 6px 0;
+}
+.customer-pass .perk {
+  margin-top: 15px;
+}
+.pass-stats {
+  display: flex;
+  gap: 16px;
+  margin: 12px 0;
+}
+.customer-pass a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.menu-list > div,
+.customer-link,
+.order-menu label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.order-menu {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.order-menu legend {
+  font-weight: 700;
+}
+.order-menu input {
+  width: 64px;
+  margin: 0;
+  padding: 6px;
+}
+.customer-link {
+  background: transparent;
+  color: var(--blue);
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  min-height: 44px;
+}
+.customer-link span {
+  color: var(--ink);
+  font-size: 13px;
+}
+.panel textarea,
+dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+#invite button {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .pass-stats {
+    justify-content: center;
+  }
+}
+
+.pass-number{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:100%}
+.copy-pass{min-height:44px;padding:6px 10px;color:var(--blue);background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:14px}
