@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simulation · ISC Holiday Pass</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      .sim {
+        padding: 24px;
+        display: grid;
+        gap: 32px;
+        justify-content: center;
+      }
+      .sim-head {
+        grid-column: 1 / -1;
+        max-width: 60ch;
+      }
+      .sim-device {
+        width: min(390px, calc(100vw - 48px));
+      }
+      .sim-device h2 {
+        font-family: var(--font-pixel);
+        font-size: 27px;
+        line-height: 33px;
+        font-weight: 400;
+      }
+      .sim-device p {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 16px;
+        min-height: 32px;
+      }
+      .sim-device iframe {
+        margin-top: 12px;
+        display: block;
+        width: 100%;
+        height: min(780px, calc(100dvh - 48px));
+        border: 1px solid var(--blue);
+        background: var(--paper);
+      }
+      @media (min-width: 900px) {
+        .sim {
+          grid-template-columns: repeat(2, 390px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sim">
+      <div class="sim-head">
+        <h1 class="section-title">Les deux téléphones, côte à côte</h1>
+        <p class="section-note">À gauche, l’étudiant crée son pass. À droite, l’équipe ouvre le service et touche « Démo : scanner le pass de ce navigateur ». Validez une addition et regardez le pass réagir.</p>
+      </div>
+      <section class="sim-device">
+        <h2>Étudiant</h2>
+        <p>Le pass, tel qu’il s’ouvre depuis l’affiche.</p>
+        <iframe src="/" title="Téléphone de l’étudiant"></iframe>
+      </section>
+      <section class="sim-device">
+        <h2>Équipe</h2>
+        <p>Le scanner du comptoir. Sans caméra ici : utilisez le lien de démonstration.</p>
+        <iframe src="/equipe/" title="Téléphone de l’équipe"></iframe>
+      </section>
+    </main>
+  </body>
+</html>

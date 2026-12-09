@@ -10,8 +10,9 @@ Object.assign(process.env, {
   DATA_DIR: dir,
   STAFF_KEY: 'service-demo',
   ADMIN_KEY: 'admin-demo',
-  REWARD_VISITS: '3',
 })
 console.log('Student demo: http://127.0.0.1:' + process.env.PORT)
 console.log('Team demo: /equipe/ · service-demo or admin-demo')
+console.log('Both phones side by side: /simulation')
 require('./server')
+if (process.env.DEMO_EMPTY !== '1') require('./simulation/seed')(dir)
