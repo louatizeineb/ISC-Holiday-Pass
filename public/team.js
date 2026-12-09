@@ -52,6 +52,17 @@ async function lookup(value) {
   receipt = receiptId()
   service(p.closed)
 }
+let decoder
+function loadDecoder(){
+ if(!decoder)decoder=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='/vendor/jsqr.js'
+  script.onload=resolve
+  script.onerror=()=>{script.remove();decoder=null;reject(Error('Lecteur indisponible. Saisissez le numéro du pass.'))}
+  document.head.append(script)
+ })
+ return decoder
+}
 async function camera() {
   stopCamera()
   const v = version,
@@ -61,6 +72,8 @@ async function camera() {
       throw Error(
         'La caméra nécessite HTTPS. Utilisez le code du pass ci-dessous.',
       )
+    await loadDecoder()
+    if(v!==version || !video.isConnected)return
     const media = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } },
       audio: false,
@@ -112,8 +125,8 @@ function service(closed, notice = '') {
   main.innerHTML =
     teamTitle('Service café', closed) +
     (p
-      ? `<div class="panel narrow stack"><small>Passeport identifié</small><h2>${esc(p.name)}</h2><div>${p.history.length} visite(s) · ${money(p.total)} · ${reward(p)}${p.history[0]?.items.length ? '<p>Dernière commande : ' + itemsLabel(p.history[0]) + '</p>' : ''}</div>${notice ? `<strong role="status">${notice}</strong>` : ''}${!p.remaining && !p.redeemed ? `<form class="stack" id="redeem">${alertBox}<button type="submit">Remettre l’article offert</button></form>` : ''}${closed || notice ? '' : `<form class="stack" id="pay"><fieldset class="order-menu"><legend>Articles consommés</legend>${p.menu.map((item) => `<label>${esc(item.name)} · ${money(item.price)}<input aria-label="Quantité : ${esc(item.name)}" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="0" data-item="${item.id}" name="${item.id}"></label>`).join('')}</fieldset><label>Montant payé (DT)<input inputmode="decimal" type="number" min=".001" step=".001" max="100000" name="amount" required></label>${alertBox}<button type="submit">Enregistrer le paiement</button></form>`}<button id="another" class="${notice ? '' : 'ghost'}">Scanner le prochain pass</button></div>`
-      : `<section class="panel narrow stack"><h2>Enregistrer une visite</h2><p>Scannez le pass, puis saisissez le montant payé.</p><button id="camera">Scanner le QR code</button><video hidden playsinline muted></video><div role="alert" id="scanMsg"></div><details id="fallback"><summary>Saisir un code manuellement</summary><form class="stack" id="manual"><label>Numéro du pass<input name="id" placeholder="ISC-…" required></label>${alertBox}<button class="ghost" type="submit">Rechercher le pass</button></form></details></section>`)
+      ? `<div class="panel narrow stack"><h2>${esc(p.name)}</h2><div>${p.history.length} visite(s) · ${money(p.total)} · ${reward(p)}${p.history[0]?.items.length ? '<p>Dernière commande : ' + itemsLabel(p.history[0]) + '</p>' : ''}</div>${notice ? `<strong role="status">${notice}</strong>` : ''}${!p.remaining && !p.redeemed ? `<form class="stack" id="redeem">${alertBox}<button type="submit">Remettre l’article offert</button></form>` : ''}${closed || notice ? '' : `<form class="stack" id="pay"><label>Montant payé (DT)<input inputmode="decimal" type="number" min=".001" step=".001" max="100000" name="amount" required></label><details id="order-items"><summary>Ajouter des articles</summary><fieldset class="order-menu"><legend>Articles consommés</legend>${p.menu.map((item) => `<label>${esc(item.name)} · ${money(item.price)}<input aria-label="Quantité : ${esc(item.name)}" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="0" data-item="${item.id}" name="${item.id}"></label>`).join('')}</fieldset></details>${alertBox}<button type="submit">Enregistrer le paiement</button></form>`}<button id="another" class="${notice ? '' : 'ghost'}">Scanner le prochain pass</button></div>`
+      : `<section class="panel narrow stack"><h2>Enregistrer une visite</h2><button id="camera">Scanner le QR code</button><video hidden playsinline muted></video><div role="alert" id="scanMsg"></div><details id="fallback"><summary>Saisir un code manuellement</summary><form class="stack" id="manual"><label>Numéro du pass<input name="id" placeholder="ISC-…" required></label>${alertBox}<button class="ghost" type="submit">Rechercher le pass</button></form></details></section>`)
   wireLogout()
   if (!p) {
     $('#camera').onclick = camera
@@ -180,50 +193,15 @@ function dashboard(d) {
     transferred = isc.filter((r) => r.visits > 0).length
   const percent = (n, total) =>
     total ? Math.round((100 * n) / total) + ' %' : '—'
-  main.innerHTML =
-    teamTitle('Tableau de bord', d.closed) +
-    `<section class="report"><div class="row"><h2>Cette saison</h2><button id="refresh" class="ghost">Actualiser ↻</button></div><div class="metrics">${[
-      ['Étudiants inscrits', s.length, 'Tous les passeports créés'],
-      [
-        'Visites au deuxième café',
-        visits,
-        'Paiements confirmés par le personnel',
-      ],
-      [
-        'Taux de transfert ISC',
-        percent(transferred, isc.length),
-        transferred +
-          ' acheteur(s) sur ' +
-          isc.length +
-          ' inscrit(s) via le lien ISC',
-      ],
-      [
-        'Fréquence de visite',
-        buyers.length
-          ? (visits / buyers.length).toLocaleString('fr-FR', {
-              maximumFractionDigits: 1,
-            })
-          : '—',
-        'Visites par étudiant ayant acheté',
-      ],
-      [
-        'Taux de retour',
-        percent(returns, buyers.length),
-        'Acheteurs venus au moins deux fois',
-      ],
-      [
-        'Chiffre d’affaires',
-        money(revenue),
-        'Panier moyen : ' + (visits ? money(revenue / visits) : '—'),
-      ],
-    ]
-      .map(
-        ([label, value, note]) =>
-          `<div class="metric"><small>${label}</small><strong>${value}</strong><p>${note}</p></div>`,
-      )
-      .join('')}</div></section>
+  const cards=rows=>rows.map(([label,value,note])=>`<div class="metric"><small>${label}</small><strong>${value}</strong>${note?`<p>${note}</p>`:''}</div>`).join('')
+  main.innerHTML = teamTitle('Tableau de bord',d.closed)+
+    `<section class="report"><div class="row"><h2>Cette saison</h2><button id="refresh" class="ghost">Actualiser ↻</button></div><div class="metrics">${cards([
+      ['Ventes enregistrées',money(revenue)],['Visites payées',visits],['Pass créés',s.length],['Transfert ISC',percent(transferred,isc.length),transferred+' sur '+isc.length+' inscrits via le lien ISC']
+    ])}</div><details class="more-metrics"><summary>Fidélité et panier moyen</summary><div class="metrics">${cards([
+      ['Panier moyen',visits?money(revenue/visits):'—'],['Visites par acheteur',buyers.length?(visits/buyers.length).toLocaleString('fr-FR',{maximumFractionDigits:1}):'—'],['Acheteurs revenus',percent(returns,buyers.length),'Au moins deux visites']
+    ])}</div></details></section>
     <section class="panel"><h2>Derniers pass scannés</h2><div id="activity" aria-live="polite"></div></section><section class="panel"><div class="row"><h2>Visites par jour</h2><label>Période <select id="window"><option value="7">7 jours</option><option value="30">30 jours</option></select></label></div><div id="trend"></div></section>
-    <section class="panel"><small>Palier de fidélité · ${d.target} visites</small><h2>Articles offerts</h2><div class="rewardCounts"><span><b>${s.filter((r) => !r.redeemed && r.visits === d.target - 1).length}</b> à une visite du palier</span><span><b>${s.filter((r) => !r.redeemed && r.visits >= d.target).length}</b> à remettre</span><span><b>${s.filter((r) => r.redeemed).length}</b> déjà remis</span></div></section>
+    <details class="panel"><summary>Suivi des récompenses</summary><small>Palier de fidélité · ${d.target} visites</small><h2>Articles offerts</h2><div class="rewardCounts"><span><b>${s.filter((r) => !r.redeemed && r.visits === d.target - 1).length}</b> à une visite du palier</span><span><b>${s.filter((r) => !r.redeemed && r.visits >= d.target).length}</b> à remettre</span><span><b>${s.filter((r) => r.redeemed).length}</b> déjà remis</span></div></details>
     <details class="panel"><summary>Inscription au comptoir ISC</summary><div class="stack"><p>Partagez ce lien au premier café pour mesurer combien de ses inscrits passent au deuxième.</p><input readonly aria-label="Lien d’inscription ISC" value="${esc(location.origin)}/?origine=isc" onclick="this.select()"><form id="signup-sign" class="stack">${alertBox}<button type="submit" class="ghost">Afficher l’affiche à imprimer</button></form></div></details><details class="panel"><summary>Profils étudiants</summary><div class="stack"><label>Récompense <select id="rewardFilter"><option value="all">Tous les profils</option><option value="ready">Article à remettre</option><option value="near">Une visite restante</option><option value="collected">Article déjà remis</option></select></label><label>Rechercher un étudiant<input type="search" id="search" placeholder="Prénom, téléphone ou numéro de pass"></label><div id="profiles" class="scroll"></div></div></details><details class="panel"><summary>Historique des paiements</summary><div class="stack">${ledger(d.ledger)}</div></details><details class="panel"><summary>Fin des vacances</summary><div class="stack"><p>${d.closed ? 'Les articles offerts peuvent être retirés au café.' : 'La clôture arrête les inscriptions et les paiements. Les articles déjà débloqués restent disponibles.'}</p>${d.closed ? '' : '<button id="closeSeason">Clôturer la saison</button>'}</div></details>`
   wireLogout()
   action($('#signup-sign'), async () => {
@@ -389,6 +367,8 @@ async function render() {
   main.innerHTML = ''
   try {
     const { closed,demo } = await api('season')
+    let simulator=$('#simulatorLink')
+    if(demo && !simulator){simulator=document.createElement('a');simulator.id='simulatorLink';simulator.href='/simulation';simulator.target='_blank';simulator.rel='noopener';simulator.textContent='Simuler le téléphone ↗';$('.head').append(simulator)}
     if (v !== version) return
     if (!sessionStorage.getItem('teamSession')) return login(closed,demo)
     const { role } = await teamApi('team/session')

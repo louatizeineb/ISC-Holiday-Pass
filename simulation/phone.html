@@ -1,0 +1,7 @@
+﻿<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Commande en direct · ISC Holiday Pass</title><link rel="stylesheet" href="/style.css"><script defer src="/common.js"></script><script defer src="/simulation/phone.js"></script></head>
+<body><main class="sim-page"><h1>Commande en direct</h1><div class="sim-columns"><section><h2>Comptoir · Serveur</h2><div class="sim-waiter">
+<form class="stack" id="pick"><label>Numéro du pass<input name="id" placeholder="ISC-…" required></label><button>Scanner le pass</button></form>
+<p id="status" role="status"></p>
+<form class="stack" id="order" hidden><strong id="customer"></strong><div class="sim-items" id="items"></div><p class="sim-total" id="total"></p><button id="confirm" type="submit" disabled>Confirmer la commande</button></form>
+<button id="next" hidden>Nouvelle commande</button><a href="/" target="_blank" rel="noopener"><u>Créer un pass de démo ↗</u></a></div></section>
+<section class="sim-device"><h2>Téléphone · Client</h2><div class="sim-screen"><p class="sim-empty" id="empty">En attente du pass</p><iframe title="Écran du client" hidden></iframe></div></section></div></main></body></html>

@@ -99,7 +99,8 @@ app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store')
   next()
 })
-app.get('/api/season', (req, res) => res.json({ closed: closed(), target, demo: process.env.ISC_LOCAL_DEMO === '1' && process.env.HOST === '127.0.0.1' }))
+const localDemo=process.env.ISC_LOCAL_DEMO === '1' && process.env.HOST === '127.0.0.1'
+app.get('/api/season', (req, res) => res.json({ closed: closed(), target, demo: localDemo }))
 app.post('/api/join', (req, res) => {
   if (closed()) throw fail(409, 'Les inscriptions sont closes.')
   const { name, phone = '' } = req.body
@@ -141,7 +142,18 @@ app.post('/api/join', (req, res) => {
   if (inviter) notifyStudent(inviter)
   res.json({ secret })
 })
+if (localDemo) {
+  app.get('/simulation', (req,res)=>res.sendFile('phone.html',{root:path.join(__dirname,'simulation')}))
+  app.get('/simulation/phone.js',(req,res)=>res.sendFile('phone.js',{root:path.join(__dirname,'simulation')}))
+  app.get('/simulation/pass/:id',(req,res)=>res.sendFile('index.html',{root:path.join(__dirname,'public')}))
+}
 app.use('/api/me', (req, res, next) => {
+  if(localDemo && req.get('x-demo-id')){
+    const session=sessions.get(req.get('x-session'))
+    if(!session || session.until<Date.now())throw fail(401,'Rouvrez le simulateur pour continuer.')
+    req.studentId=req.get('x-demo-id')
+    return next()
+  }
   const s = db
     .prepare('SELECT id FROM students WHERE secret=?')
     .get(req.get('x-pass') || '')

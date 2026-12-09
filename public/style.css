@@ -799,3 +799,23 @@ dialog textarea {
 
 .pass-number{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:100%}
 .copy-pass{min-height:44px;padding:6px 10px;color:var(--blue);background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
+.wallet{display:grid;grid-template-columns:minmax(180px,270px) minmax(0,1fr);grid-template-areas:'code heading' 'code reward';column-gap:clamp(20px,5vw,64px);align-items:center}
+.wallet-head{grid-area:heading;border:0;align-self:end;overflow-wrap:anywhere}.wallet-code{grid-area:code;display:grid;justify-items:center;gap:3px}.wallet-reward{grid-area:reward;align-self:start;padding-top:14px}.wallet-reward progress{display:block;margin:8px 0}.wallet .show-pass{width:min(224px,100%);background:white}.wallet .qr{width:100%}.wallet .show-pass span{font-size:13px}.receipt time{font-size:14px;color:#586172}.receipt .row{align-items:baseline}.more-metrics{margin-top:10px}.more-metrics summary{font-size:15px}#order-items summary{color:var(--blue)}#order-items fieldset{margin:0}#order-items legend{font-size:14px}
+@media(max-width:760px){
+.wallet{grid-template-columns:minmax(0,1fr);grid-template-areas:'heading' 'code' 'reward';gap:8px;text-align:center}.wallet h2{font-size:clamp(24px,6vw,32px)}.wallet .show-pass{width:min(52vw,195px)}.wallet-reward{padding:8px 0 0;border-top:1px solid #cfdbba}.wallet-reward progress{margin:6px auto}.wallet .pass-stats{margin:4px 0}.wallet a{display:inline-flex;align-items:center;min-height:44px}.report .metric{display:grid;align-content:start}.report .row{gap:8px}.report .metric strong{font-variant-numeric:tabular-nums}.more-metrics>summary{padding:4px}.narrow{margin-inline:auto}.order-menu input{min-height:44px}
+}
+
+.scan-confirmation{margin-top:12px;padding:14px 18px;background:#204b38;color:white;font-weight:bold;border-radius:10px}
+
+.sim-page{width:min(1080px,96%);margin:auto;padding:20px 0}
+.sim-page>h1{font-size:clamp(22px,4vw,38px);margin:0 0 16px}
+.sim-columns{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(8px,3vw,36px);align-items:start}
+.sim-columns>section{min-width:0}.sim-columns h2{font-size:clamp(16px,2.6vw,25px);margin:0 0 10px;letter-spacing:-.04em}
+.sim-waiter{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2vw,20px);display:grid;gap:12px}
+.sim-waiter form{margin:0}.sim-waiter p:empty,.sim-waiter [hidden],.sim-screen [hidden]{display:none}
+.sim-device{position:sticky;top:8px}.sim-screen{border:6px solid var(--ink);border-radius:24px;overflow:hidden;background:var(--paper)}
+.sim-screen iframe{width:100%;height:min(80vh,780px);display:block;border:0}.sim-empty{min-height:320px;display:grid;place-content:center;text-align:center;padding:20px;color:#586172}
+.sim-items label{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.sim-items input{width:60px;margin:0;padding:8px}.sim-total{font-weight:700}.sim-waiter [role=status]{font-size:14px}
+@media(max-width:620px){.sim-screen{border-width:3px;border-radius:14px}.sim-screen iframe{width:166.66%;height:900px;zoom:.6}.sim-waiter button{padding:10px 6px;font-size:13px}.sim-items input{width:43px}.sim-items label{font-size:13px}.sim-page .stack{gap:9px}}
