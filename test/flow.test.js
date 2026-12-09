@@ -157,6 +157,31 @@ test('tiers are earned by visit count, handed over once, and the card restarts',
   assert.deepEqual(report.students[0].ready, ['Un jus pressé', 'Un expresso'])
 })
 
+test('once a reward is handed over, its step can be renamed but not moved', async (t) => {
+  const app = await boot(t)
+  const admin = await app.client().login('admin')
+  const staff = await app.client().login('staff')
+  const settings = await admin('team/admin/settings')
+  const steps = (first) => [
+    { visits: first, reward: 'Un café offert' },
+    { visits: 5, reward: 'Une pâtisserie' },
+  ]
+  await admin('team/admin/settings', { ...settings, campaign: { ...settings.campaign, dailyLimit: 10 }, tiers: steps(2) })
+  const me = await app.client().join('Lina')
+  const path = 'team/student/' + me.id
+  await staff(path + '/visit', app.visit())
+  await admin('team/admin/settings', { ...(await admin('team/admin/settings')), tiers: steps(3) })
+  for (let i = 0; i < 2; i++) await staff(path + '/visit', app.visit())
+  await staff(path + '/redeem', { round: 0, visits: 3 })
+
+  const now = await admin('team/admin/settings')
+  await admin('team/admin/settings', { ...now, tiers: steps(2) }, 409)
+  await admin('team/admin/settings', { ...now, tiers: [...steps(3), { visits: 8, reward: 'Un brunch' }] }, 409)
+  const renamed = await admin('team/admin/settings', { ...now, tiers: [{ visits: 3, reward: 'Un thé offert' }, now.tiers[1]] })
+  assert.equal(renamed.tiers[0].reward, 'Un thé offert')
+  assert.deepEqual((await staff(path)).available, [])
+})
+
 test('settings refuse what would break the café', async (t) => {
   const app = await boot(t)
   const admin = await app.client().login('admin')

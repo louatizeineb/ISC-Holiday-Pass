@@ -222,8 +222,8 @@ export function announce(before, p) {
   if ((paid || scanned) && open) open.close()
   if (paid && p.history[0].counted) return land(p)
   if (paid) return toast(`Addition enregistrée : ${money(p.history[0].amount)}. La visite du jour était déjà comptée.`, 6000)
-  if (p.available.length < before.available.length) return toast('Récompense remise. Régalez-vous !')
-  if (scanned) return toast(p.visits ? `Pass reconnu. Content de vous revoir, ${esc(p.name)} !` : `Pass reconnu. Bienvenue, ${esc(p.name)} !`)
   if (p.campaign.id !== before.campaign.id) return toast('Nouvelle campagne : une carte toute neuve vous attend.')
+  if (p.redeemed > before.redeemed) return toast('Récompense remise. Régalez-vous !')
+  if (scanned) return toast(p.visits ? `Pass reconnu. Content de vous revoir, ${esc(p.name)} !` : `Pass reconnu. Bienvenue, ${esc(p.name)} !`)
   if (p.campaign.closed && !before.campaign.closed) return toast('La campagne est terminée. Vos récompenses restent à retirer.')
 }

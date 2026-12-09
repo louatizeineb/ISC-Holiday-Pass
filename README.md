@@ -15,7 +15,7 @@ npm start
 
 Le site s’ouvre sur http://localhost:3000. Les étudiants utilisent `/`, l’équipe `/equipe/`.
 
-Deux codes ouvrent l’espace équipe. `STAFF_KEY` donne le scanner. `ADMIN_KEY` donne le scanner, le tableau de bord et les réglages. Sans ces variables, le serveur crée des codes temporaires et les affiche dans sa console. Elles se placent dans l’environnement ou dans un fichier `.env`.
+Deux codes ouvrent l’espace équipe. `STAFF_KEY` donne le scanner. `ADMIN_KEY` donne le scanner, le tableau de bord et les réglages. Sans ces variables, le serveur crée des codes temporaires et les affiche dans sa console. Elles se placent dans l’environnement ou dans un fichier `.env`. Changer un code déconnecte tous ceux qui utilisaient l’ancien.
 
 ## Démonstration
 
@@ -29,7 +29,7 @@ Le serveur de démonstration écoute sur http://127.0.0.1:3100 avec une base tem
 
 - **Une visite comptée par étudiant et par jour.** Une seconde addition le même jour est enregistrée dans le chiffre d’affaires, sans nouveau tampon. Le jour est celui du café (`CAFE_TIMEZONE`, `Africa/Tunis` par défaut).
 - **Une addition minimum** pour qu’une visite compte, 1 DT par défaut.
-- **Des paliers de récompenses** par nombre de visites. La carte compte autant de visites que le dernier palier. Quand elle est pleine, la visite suivante ouvre une nouvelle carte. Une récompense gagnée reste à retirer jusqu’à sa remise.
+- **Des paliers de récompenses** par nombre de visites. La carte compte autant de visites que le dernier palier. Quand elle est pleine, la visite suivante ouvre une nouvelle carte. Une récompense gagnée reste à retirer jusqu’à sa remise. Dès qu’une récompense a été remise, le nombre de visites des paliers ne change plus jusqu’à la campagne suivante ; les noms, si.
 - **Une campagne à la fois.** Le gérant la termine depuis le tableau de bord. Les inscriptions et les visites s’arrêtent, les récompenses gagnées restent à remettre. Il peut ensuite en ouvrir une nouvelle : les cartes repartent de zéro, les pass restent valables.
 
 Le gérant change tout cela dans `/equipe/#reglages` : nom de la campagne, noms des cafés, adresse, paliers, limite par jour, addition minimum, carte. Les valeurs de départ sont des exemples, signalés comme tels tant que les réglages n’ont pas été enregistrés.
@@ -68,7 +68,7 @@ Un service avec volume ne tourne qu’en un exemplaire, et Railway annonce une c
 
 ### L’adresse des visiteurs
 
-Les limites d’essais (codes d’accès, inscriptions, codes de récupération) comptent par adresse. Derrière un proxy, le serveur lit l’adresse dans `X-Forwarded-For`, ou dans `X-Real-IP` si le premier est absent. Pour vérifier après la mise en ligne : connecté en gérant, ouvrir `/api/team/session`. Le champ `address` doit être votre adresse publique. Si c’est une adresse interne, passer `TRUST_PROXY` à `2`.
+Les limites d’essais (codes d’accès, inscriptions, codes de récupération) comptent par adresse. Quand `TRUST_PROXY` est défini, le serveur lit l’adresse dans `X-Real-IP`, l’en-tête que Railway documente, et à défaut dans `X-Forwarded-For`. Pour vérifier après la mise en ligne : connecté en gérant, ouvrir `/api/team/session`. Le champ `address` doit être votre adresse publique. Si c’est une adresse interne, les limites s’appliquent à tout le monde à la fois : le signaler avant d’ouvrir aux étudiants.
 
 ### Sauvegardes
 

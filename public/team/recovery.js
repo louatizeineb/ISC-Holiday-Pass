@@ -23,11 +23,12 @@ export function openRecovery() {
     const results = await teamApi('team/search?q=' + encodeURIComponent(q))
     found.innerHTML = results.length
       ? `<ul class="rows">${results
+          .slice(0, 8)
           .map(
             (s) =>
               `<li><button type="button" class="row" data-student="${s.id}"><span class="row-main">${esc(s.name)}<span class="row-sub">${s.phone ? esc(s.phone) + ' · ' : ''}inscrit le ${when(s.created)}</span></span><span class="row-end">Choisir</span></button></li>`,
           )
-          .join('')}</ul>`
+          .join('')}</ul>${results.length > 8 ? '<p class="section-note">D’autres pass correspondent. Ajoutez des lettres ou cherchez par numéro.</p>' : ''}`
       : `<div class="form">${notice('Personne à ce nom ou ce numéro. Essayez une autre orthographe, ou créez un nouveau pass.', { quiet: true })}</div>`
   })
   found.addEventListener('click', async (event) => {

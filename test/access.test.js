@@ -1,5 +1,8 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { mkdtemp, rm } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const path = require('node:path')
 const { boot } = require('./harness')
 
 test('a phone number owns one pass, however it is typed', async (t) => {
@@ -109,12 +112,12 @@ test('wrong codes lock out one address, not the whole café', async (t) => {
   assert.equal((await barista('team/session')).role, 'staff')
 })
 
-test('a proxy that only sends X-Real-IP still separates visitors', async (t) => {
+test('behind a proxy, X-Real-IP separates visitors even when X-Forwarded-For does not', async (t) => {
   const app = await boot(t, { TRUST_PROXY: '1' })
-  const guesser = app.client({ 'x-real-ip': '203.0.113.9' })
+  const guesser = app.client({ 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '10.0.0.1' })
   for (let i = 0; i < 12; i++) await guesser('login', { key: 'wrong-' + i }, 401)
   await guesser('login', { key: 'staff-test' }, 429)
-  await app.client({ 'x-real-ip': '198.51.100.4' })('login', { key: 'staff-test' })
+  await app.client({ 'x-real-ip': '198.51.100.4', 'x-forwarded-for': '10.0.0.1' })('login', { key: 'staff-test' })
 })
 
 test('X-Real-IP is ignored when no proxy is declared', async (t) => {
@@ -125,6 +128,38 @@ test('X-Real-IP is ignored when no proxy is declared', async (t) => {
 
 test('sign-ups from one address are rate limited', async (t) => {
   const app = await boot(t)
-  for (let i = 0; i < 40; i++) await app.client().join('Élève ' + i)
+  for (let i = 0; i < 119; i++) await app.client().join('Élève ' + i)
+  await app.client().join('Lina', { phone: '22 333 444' })
   await app.client()('join', { name: 'Trop', consent: true }, 429)
+})
+
+test('probing which numbers have a pass is rate limited', async (t) => {
+  const app = await boot(t)
+  await app.client().join('Lina', { phone: '22 333 444' })
+  for (let i = 0; i < 119; i++) await app.client()('join', { name: 'Curieux', phone: '22333444', consent: true }, 409)
+  await app.client()('join', { name: 'Curieux', phone: '22333444', consent: true }, 429)
+})
+
+test('a burst of wrong codes is forgotten after the window, not extended by each try', async (t) => {
+  const { limiter } = require('../lib/http')
+  const tries = limiter({ max: 3, windowMs: 200 })
+  for (let i = 0; i < 3; i++) {
+    tries.hit('a')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  assert.equal(tries.blocked('a'), true)
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  assert.equal(tries.blocked('a'), false)
+})
+
+test('changing an access code signs out whoever used the old one', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'isc-pass-keys-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const before = await boot(t, {}, dir)
+  const staff = await before.client().login('staff')
+  const owner = await before.client().login('admin')
+  const after = await boot(t, { STAFF_KEY: 'nouveau-code' }, dir)
+  const cookie = (client) => ({ cookie: 'isc_team=' + client.jar.get('isc_team') })
+  assert.equal((await fetch(after.base + '/api/team/session', { headers: cookie(staff) })).status, 401)
+  assert.equal((await fetch(after.base + '/api/team/session', { headers: cookie(owner) })).status, 200)
 })

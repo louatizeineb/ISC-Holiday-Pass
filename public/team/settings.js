@@ -50,7 +50,7 @@ export function mountSettings(root) {
             </fieldset>
             <fieldset>
               <legend>Les récompenses</legend>
-              <p class="legend-note">Une récompense par palier de visites. Après le dernier palier, la carte est pleine et la visite suivante en ouvre une nouvelle. Modifier un palier en cours de campagne recalcule les cartes de tout le monde.</p>
+              <p class="legend-note">Une récompense par palier de visites. Après le dernier palier, la carte est pleine et la visite suivante en ouvre une nouvelle. Tant qu’aucune récompense n’a été remise, changer un palier recalcule toutes les cartes. Ensuite, seuls les noms se changent jusqu’à la campagne suivante.</p>
               <ul class="line-list" id="tiers">${s.tiers.map(tierLine).join('')}</ul>
               <button type="button" class="link" id="addTier"><span>Ajouter un palier</span></button>
             </fieldset>
@@ -69,7 +69,7 @@ export function mountSettings(root) {
             </fieldset>
             <fieldset>
               <legend>Les codes d’accès</legend>
-              <p class="legend-note">Le code du service et celui du gérant se changent chez l’hébergeur, dans les variables STAFF_KEY et ADMIN_KEY. Changez-les si une personne quitte l’équipe.</p>
+              <p class="legend-note">Le code du service et celui du gérant se changent chez l’hébergeur, dans les variables STAFF_KEY et ADMIN_KEY. Changez-les si une personne quitte l’équipe : tous ceux qui utilisaient l’ancien code sont déconnectés.</p>
             </fieldset>
             <div class="save-bar">
               <button type="submit" class="ticket is-inverted"><span class="ticket-heading">Enregistrer</span></button>

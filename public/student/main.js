@@ -7,6 +7,7 @@ const params = new URLSearchParams(location.search)
 
 let current // the pass on screen, or undefined
 let watching = false
+let retryIn = 0
 let token = 0
 
 // The first release kept the pass in localStorage. Hand it to the server
@@ -43,6 +44,7 @@ async function render({ fresh = false } = {}) {
     const next = await fetchPass()
     if (run !== token) return
     forgetLegacy()
+    retryIn = 0
     const before = current
     current = next
     const scroll = window.scrollY
@@ -55,11 +57,18 @@ async function render({ fresh = false } = {}) {
     watch()
   } catch (error) {
     if (run !== token) return
-    current = undefined
     if (error.status === 401) {
+      current = undefined
       forgetLegacy()
       return renderWelcome()
     }
+    // A pass already on screen stays there through a redeploy or a tunnel:
+    // the QR code must still be showable at the counter.
+    if (current && !fresh) {
+      retryIn = Math.min((retryIn || 1500) * 2, 30000)
+      return setTimeout(() => current && render(), retryIn)
+    }
+    current = undefined
     showError(error)
   }
 }
@@ -71,7 +80,8 @@ async function renderWelcome() {
     if (run !== token) return
     if (location.hash === '#retrouver') {
       show(header('Étudiant') + recover(info))
-      wireRecover({ onDone: () => render({ fresh: true }), code: params.get('code') })
+      wireRecover({ onDone: () => render({ fresh: true }), code: params.get('code'), replaces: info.hasPass })
+      params.delete('code')
     } else {
       show(header('Étudiant') + home(info))
       wireHome(info, {

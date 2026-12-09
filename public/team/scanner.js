@@ -336,9 +336,10 @@ export function mountScanner(root, { demo = false } = {}) {
     const [round, visits] = button.dataset.redeem.split(':').map(Number)
     button.disabled = true
     try {
-      const recorded = student.recorded
-      student = { ...(await teamApi('team/student/' + student.id + '/redeem', { round, visits })), recorded }
-      if (!alive) return
+      const who = student
+      const updated = await teamApi('team/student/' + who.id + '/redeem', { round, visits })
+      if (!alive || student !== who) return
+      student = { ...updated, recorded: who.recorded }
       toast('Récompense remise.')
       const slot = $('#handovers', root)
       if (slot) {
@@ -363,6 +364,7 @@ export function mountScanner(root, { demo = false } = {}) {
   }
   const onKey = (event) => {
     if (!student || event.target.closest('input, textarea, dialog') || event.metaKey || event.ctrlKey) return
+    if (event.key === 'Enter' && event.target.closest('button, a') && event.target.id !== 'validate') return
     if (/^\d$/.test(event.key)) press(event.key)
     else if (event.key === ',' || event.key === '.') press(',')
     else if (event.key === 'Backspace') press('back')

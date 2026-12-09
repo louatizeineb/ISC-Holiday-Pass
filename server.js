@@ -1,6 +1,6 @@
 const express = require('express')
 const path = require('node:path')
-const { open } = require('./lib/db')
+const { open, dayOf } = require('./lib/db')
 const { token } = require('./lib/http')
 const createStore = require('./lib/store')
 const createAdmin = require('./lib/admin')
@@ -29,6 +29,11 @@ for (const role of ['staff', 'admin']) {
   const name = role.toUpperCase() + '_KEY'
   config.keys[role] = env[name] || token()
   if (!env[name]) console.log(role + ' local access key: ' + config.keys[role])
+}
+try {
+  dayOf(new Date(), config.timeZone)
+} catch {
+  throw Error('CAFE_TIMEZONE inconnu : ' + config.timeZone)
 }
 // Only read once, to carry an existing single-reward season into tiers.
 const legacyRewardVisits = Number(env.REWARD_VISITS || 3)

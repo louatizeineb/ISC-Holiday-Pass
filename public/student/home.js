@@ -138,7 +138,7 @@ export function recover(info) {
   </main>${footer(info.cafe.name, '<a href="/confidentialite"><span class="underline-link">Confidentialité</span></a>')}`
 }
 
-export function wireRecover({ onDone, code }) {
+export function wireRecover({ onDone, code, replaces }) {
   const form = $('#recuperation')
   const input = form.elements.code
   submit(form, async (data) => {
@@ -156,6 +156,8 @@ export function wireRecover({ onDone, code }) {
   })
   if (code && /^\d{6}$/.test(code)) {
     input.value = code
-    form.requestSubmit()
+    if (replaces)
+      $('[role=alert]', form).innerHTML = notice('Ce téléphone a déjà un pass. Valider ce code le remplace par celui du code.', { quiet: true })
+    else form.requestSubmit()
   }
 }

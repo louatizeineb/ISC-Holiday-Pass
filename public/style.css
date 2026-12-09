@@ -2383,6 +2383,11 @@ dialog::backdrop {
   min-width: 12ch;
 }
 
+.save-status:has(.notice) {
+  flex-basis: 100%;
+  order: -1;
+}
+
 .big-code {
   margin-top: 24px;
   font-size: 60px;

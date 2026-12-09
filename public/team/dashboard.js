@@ -27,6 +27,7 @@ export function mountDashboard(root) {
   let query = ''
   let shown = PAGE
   let timer
+  let request = 0
 
   const kpi = (label, value, unit, note) =>
     `<div class="kpi"><p class="kpi-label">${label}</p><p class="kpi-value">${value}${unit ? ` <span class="kpi-unit">${unit}</span>` : ''}</p><p class="kpi-note">${note}</p></div>`
@@ -36,8 +37,10 @@ export function mountDashboard(root) {
     const counted = data.ledger.filter((visit) => visit.counted).length
     const payments = data.ledger.length
     const revenue = data.ledger.reduce((sum, visit) => sum + visit.amount, 0)
-    const buyers = students.filter((s) => s.visits > 0)
-    const returning = buyers.filter((s) => s.visits > 1).length
+    const perBuyer = new Map()
+    for (const visit of data.ledger) if (visit.counted) perBuyer.set(visit.student, (perBuyer.get(visit.student) || 0) + 1)
+    const buyers = [...perBuyer.values()]
+    const returning = buyers.filter((n) => n > 1).length
     const isc = students.filter((s) => s.source === 'isc')
     const moved = isc.filter((s) => s.visits > 0).length
     const rate = percent(moved, isc.length)
@@ -125,7 +128,7 @@ export function mountDashboard(root) {
       .slice(0, 12)
       .map(
         (visit) =>
-          `<tr><td class="nowrap">${localDay(visit.at) === localDay(new Date()) ? clock(visit.at) : when(visit.at)}</td><td><button type="button" class="cell-link" data-customer="${visit.student}">${esc(visit.name)}</button></td><td class="nowrap">${visit.nth ? ordinal(visit.nth) : 'déjà comptée'}</td><td class="nowrap">${money(visit.amount)}</td></tr>`,
+          `<tr><td class="nowrap">${localDay(visit.at) === localDay(new Date()) ? clock(visit.at) : when(visit.at)}</td><td>${visit.gone ? esc(visit.name) : `<button type="button" class="cell-link" data-customer="${visit.student}">${esc(visit.name)}</button>`}</td><td class="nowrap">${visit.nth ? ordinal(visit.nth) : 'déjà comptée'}</td><td class="nowrap">${money(visit.amount)}</td></tr>`,
       )
       .join('')}</tbody></table></div>`
   }
@@ -275,15 +278,16 @@ export function mountDashboard(root) {
 
   async function load(full = false) {
     clearTimeout(timer)
+    const run = ++request
     try {
       const next = await teamApi('team/admin' + (campaign ? '?campagne=' + campaign : ''))
-      if (!alive) return
+      if (!alive || run !== request) return
       const first = !data
       data = next
       if (first || full) layout()
       else paint()
     } catch (error) {
-      if (!alive) return
+      if (!alive || run !== request) return
       if (!data)
         root.innerHTML = `<section class="section"><h1 class="section-title">Tableau de bord</h1><div class="form">${notice(esc(error.message))}<div><button type="button" class="ticket is-inverted" id="again"><span class="ticket-heading">Réessayer</span></button></div></div></section>`
       else $('#stamp', root).textContent = 'Connexion perdue, nouvel essai en cours'
