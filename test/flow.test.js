@@ -206,3 +206,64 @@ test('settings refuse what would break the café', async (t) => {
   assert.deepEqual(seen.cafe, { name: 'Café Jasmin', address: '3 rue des Fleurs', mapUrl: 'https://maps.example/x' })
   assert.equal(seen.contact, 'cafe@example.tn')
 })
+
+test('when the café does not type the bill, a visit needs no amount', async (t) => {
+  const app = await boot(t)
+  const admin = await app.client().login('admin')
+  const settings = await admin('team/admin/settings')
+  assert.equal(settings.campaign.askAmount, true, 'the bill is asked until the owner says otherwise')
+  await admin('team/admin/settings', { ...settings, campaign: { ...settings.campaign, askAmount: 'non' } }, 400)
+  const saved = await admin('team/admin/settings', { ...settings, campaign: { ...settings.campaign, askAmount: false } })
+  assert.equal(saved.campaign.askAmount, false)
+
+  const me = await app.client().join('Lina')
+  const staff = await app.client().login('staff')
+  assert.equal((await staff('team/session')).rules.askAmount, false)
+  const path = 'team/student/' + me.id
+  const first = await staff(path + '/visit', { receipt: crypto.randomUUID() })
+  assert.equal(first.recorded.counted, true)
+  assert.equal(first.recorded.amount, 0)
+  assert.equal(first.visits, 1)
+  assert.equal(first.total, 0)
+  await staff(path + '/visit', { receipt: crypto.randomUUID(), amount: -1 }, 400)
+
+  await admin('team/admin/settings', { ...saved, campaign: { ...saved.campaign, askAmount: true } })
+  await staff(path + '/visit', { receipt: crypto.randomUUID() }, 400)
+})
+
+test('a reward can wait for the day after it was earned', async (t) => {
+  const app = await boot(t)
+  const admin = await app.client().login('admin')
+  const settings = await admin('team/admin/settings')
+  assert.equal(settings.campaign.rewardWait, false, 'rewards are handed over the same day until the owner says otherwise')
+  await admin('team/admin/settings', {
+    ...settings,
+    campaign: { ...settings.campaign, dailyLimit: 10, rewardWait: true },
+    tiers: [{ visits: 2, reward: 'Un café offert' }],
+  })
+
+  const student = app.client()
+  const me = await student.join('Hedi')
+  const staff = await app.client().login('staff')
+  const path = 'team/student/' + me.id
+  await staff(path + '/visit', app.visit())
+  const earned = await staff(path + '/visit', app.visit())
+  assert.deepEqual(earned.available, [])
+  assert.deepEqual(earned.pending, [{ round: 0, visits: 2, reward: 'Un café offert' }])
+  assert.equal(earned.card[0].earned, true)
+  await staff(path + '/redeem', { round: 0, visits: 2 }, 409)
+  assert.equal((await student('me')).pending.length, 1)
+
+  const { DatabaseSync } = require('node:sqlite')
+  const db = new DatabaseSync(require('node:path').join(app.dir, 'pass.sqlite'))
+  db.exec("UPDATE visits SET day='2000-01-01'")
+  db.close()
+  const nextDay = await staff(path)
+  assert.deepEqual(nextDay.pending, [])
+  assert.deepEqual(nextDay.available, [{ round: 0, visits: 2, reward: 'Un café offert' }])
+  assert.equal((await staff(path + '/redeem', { round: 0, visits: 2 })).redeemed, 1)
+
+  await admin('team/admin/close', {})
+  await admin('team/admin/campaign', { name: 'Printemps' })
+  assert.equal((await admin('team/admin/settings')).campaign.rewardWait, true, 'a new campaign keeps the rule')
+})
