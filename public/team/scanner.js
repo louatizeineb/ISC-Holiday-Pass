@@ -30,6 +30,12 @@ export function mountScanner(root, { demo = false } = {}) {
   let items = new Map()
   const phoneLink = '<button type="button" class="link" data-phone><span>Afficher le QR pour ouvrir le pass sur le téléphone du client</span></button>'
 
+  let returnTimer
+  function cancelReturn() {
+    clearTimeout(returnTimer)
+    $('.countdown', root)?.remove()
+  }
+
   function stopCamera() {
     stream?.getTracks().forEach((track) => track.stop())
     stream = null
@@ -37,6 +43,7 @@ export function mountScanner(root, { demo = false } = {}) {
 
   // ── Ready: the camera is already looking ──
   function ready(message = '') {
+    cancelReturn()
     student = null
     root.innerHTML = `<main class="scan">
       <h1>Scanner un pass</h1>
@@ -329,6 +336,14 @@ export function mountScanner(root, { demo = false } = {}) {
       <button type="button" class="btn" id="next">Scanner le suivant</button>
       ${phoneLink}
     </main>`
+    const receiptScreen = $('.scan-done', root)
+    if (!p.available.length && !document.hidden) {
+      receiptScreen.insertAdjacentHTML('beforeend', '<div class="countdown" aria-hidden="true"></div>')
+      returnTimer = setTimeout(ready, 5000)
+      for (const event of ['pointerdown', 'focusin', 'click']) {
+        receiptScreen.addEventListener(event, cancelReturn, { once: true })
+      }
+    }
     $('#next', root).onclick = () => ready()
   }
 
@@ -352,7 +367,7 @@ export function mountScanner(root, { demo = false } = {}) {
   }
 
   const onClick = (event) => {
-    if (student && event.target.closest('[data-phone]')) return openPassLink(student)
+    if (student && event.target.closest('[data-phone]')) return openPassLink()
     const key = event.target.closest('[data-key]')
     if (key) return press(key.dataset.key)
     const item = event.target.closest('[data-item]')
@@ -373,7 +388,10 @@ export function mountScanner(root, { demo = false } = {}) {
     event.preventDefault()
   }
   const onHide = () => {
-    if (document.hidden) stopCamera()
+    if (document.hidden) {
+      cancelReturn()
+      stopCamera()
+    }
     else if (!student && alive && !$('dialog[open]')) ready()
   }
   root.addEventListener('click', onClick)
@@ -384,6 +402,7 @@ export function mountScanner(root, { demo = false } = {}) {
 
   return () => {
     alive = false
+    cancelReturn()
     stopCamera()
     root.removeEventListener('click', onClick)
     document.removeEventListener('keydown', onKey)

@@ -6,12 +6,12 @@ async function showRecoveryCode(dialog, id) {
   $('.sheet-body', dialog).innerHTML = `<h2 class="section-title">Récupérer le pass</h2>
     <p class="section-note">Le client scanne ce QR avec son téléphone et touche le lien. Il peut aussi saisir le code dans « J’ai déjà un pass ».</p>
     <img class="code-qr" src="${issued.qr}" alt="QR code de récupération" />
-    <p class="big-code num">${issued.code.slice(0, 3)} ${issued.code.slice(3)}</p>
+    <p class="big-code num" aria-label="Code ${issued.code.split('').join(' ')}">${issued.code.slice(0, 3)} ${issued.code.slice(3)}</p>
     <p class="section-note">Valable ${issued.minutes} minutes, une seule fois.</p>
-    <button type="button" class="btn" data-close>Terminé</button>`
+    <div class="form"><button type="button" class="btn" data-close>Terminé</button></div>`
 }
 
-export async function openPassLink(student) {
+export async function openPassLink() {
   const dialog = sheet('<h2 class="section-title">Ouvrir mon pass</h2><p role="status">Préparation du QR code…</p>', { label: 'Ouvrir mon pass' })
   const body = $('.sheet-body', dialog)
   try {
@@ -20,20 +20,9 @@ export async function openPassLink(student) {
       <p class="section-note">Avec votre téléphone, scannez ce QR et touchez le lien. Ouvrez-le dans le navigateur utilisé à l’inscription.</p>
       <img class="code-qr" src="${qr}" alt="Scanner pour ouvrir le pass sur votre téléphone" />
       <p class="section-note">Vous pouvez aussi ouvrir <b>${esc(new URL(url).host)}</b> dans ce navigateur.</p>
-      <details class="items"><summary class="link">Le téléphone demande un code ?</summary>
-        <p class="section-note">Équipe : vérifiez avec le client qu’il s’agit bien du pass de ${esc(student.name)} avant de lui donner accès.</p>
-        <button type="button" class="btn" id="issue">Créer un code de récupération</button>
-      </details><div role="alert"></div>`
-    $('#issue', dialog).onclick = async (event) => {
-      const button = event.currentTarget
-      button.disabled = true
-      try {
-        await showRecoveryCode(dialog, student.id)
-      } catch (error) {
-        button.disabled = false
-        $('[role=alert]', dialog).textContent = error.message
-      }
-    }
+      <details class="items"><summary class="link"><span>Le téléphone demande un code ?</span></summary>
+        <p class="section-note">Essayez le navigateur utilisé à l’inscription. Si le pass reste introuvable, l’équipe peut le rechercher depuis « Pass perdu ? » sur l’écran du scanner.</p>
+      </details>`
   } catch (error) {
     body.innerHTML = notice(esc(error.message))
   }
@@ -43,7 +32,7 @@ export async function openPassLink(student) {
 export function openRecovery() {
   const dialog = sheet(
     `<h2 class="section-title">Pass perdu</h2>
-     <p class="section-note">Cherchez l’étudiant par son prénom ou son numéro, puis donnez-lui le code.</p>
+     <p class="section-note">Demandez au client son prénom et, si renseigné, son numéro. Vérifiez les informations avant de choisir son pass. Une photo du QR ne suffit pas.</p>
      <form class="form" id="find" novalidate>
        <label class="field" for="who">Prénom ou téléphone
          <input id="who" name="q" autocomplete="off" enterkeyhint="search" />
