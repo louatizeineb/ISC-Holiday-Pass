@@ -154,11 +154,12 @@ test('a burst of wrong codes is forgotten after the window, not extended by each
 
 test('changing an access code signs out whoever used the old one', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'isc-pass-keys-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
   const before = await boot(t, {}, dir)
   const staff = await before.client().login('staff')
   const owner = await before.client().login('admin')
   const after = await boot(t, { STAFF_KEY: 'nouveau-code' }, dir)
+  // Close both SQLite connections before removing their shared directory on Windows.
+  t.after(() => rm(dir, { recursive: true, force: true }))
   const cookie = (client) => ({ cookie: 'isc_team=' + client.jar.get('isc_team') })
   assert.equal((await fetch(after.base + '/api/team/session', { headers: cookie(staff) })).status, 401)
   assert.equal((await fetch(after.base + '/api/team/session', { headers: cookie(owner) })).status, 200)

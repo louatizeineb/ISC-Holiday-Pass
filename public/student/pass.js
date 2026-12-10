@@ -115,10 +115,10 @@ const keep = () =>
     ? ''
     : `<section class="section" id="garder" aria-label="Garder mon pass">
       <h2 class="section-title">Gardez votre pass</h2>
-      <p class="section-note">Il vit sur cette page, sans appli. Deux gestes pour le retrouver au comptoir.</p>
+      <p class="section-note">Au comptoir, gardez cette page ouverte pour voir le scan et la confirmation de votre addition.</p>
       <ol class="steps">
-        <li><b>1</b><span>Enregistrez le QR code dans vos photos<small>Il se scanne aussi depuis une photo.</small></span></li>
-        <li><b>2</b><span>Ajoutez cette page à l’écran d’accueil<small>${homeScreen()}</small></span></li>
+        <li><b>1</b><span>Ajoutez le pass à votre écran d’accueil<small>${homeScreen()}</small></span></li>
+        <li><b>2</b><span>Gardez aussi le QR en photo<small>La photo sert au scan. Pour voir votre solde, revenez sur cette page.</small></span></li>
       </ol>
       <div class="section-actions"><button type="button" class="btn" id="saveQr">Enregistrer le QR code</button><button type="button" class="link" id="keptDone"><span>C’est fait</span></button></div>
     </section>`

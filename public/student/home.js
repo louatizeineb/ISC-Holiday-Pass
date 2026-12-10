@@ -90,7 +90,7 @@ export function wireHome(info, { invite, source, onDone }) {
 
 export function recover(info) {
   return `<main>
-    ${hero('Retrouver mon pass', 'Nouveau téléphone ou pass disparu ? L’équipe vous donne un code au comptoir.')}
+    ${hero('Retrouver mon pass', 'Ouvrez votre pass dans le navigateur utilisé à l’inscription. Sur un autre navigateur ou téléphone, demandez un code à l’équipe.')}
     ${strip}
     <section class="section" aria-label="Saisir le code">
       <form class="form" id="recuperation" style="margin-top:0" novalidate>

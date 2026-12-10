@@ -85,7 +85,6 @@ test('erasing a student removes the person and keeps the till total', async (t) 
 
 test('a database from the first release is carried over', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'isc-pass-legacy-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
   const old = new DatabaseSync(path.join(dir, 'pass.sqlite'))
   old.exec(`
     CREATE TABLE students(id TEXT PRIMARY KEY, secret TEXT UNIQUE, name TEXT NOT NULL, phone TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, redeemed TEXT, source TEXT);
@@ -108,6 +107,7 @@ test('a database from the first release is carried over', async (t) => {
   old.close()
 
   const app = await boot(t, { REWARD_VISITS: '3' }, dir)
+  t.after(() => rm(dir, { recursive: true, force: true }))
   const amine = await app.client()('me', null, 200, { 'x-pass': 'secret-a' })
   assert.equal(amine.visits, 3)
   assert.equal(amine.total, 18000)
