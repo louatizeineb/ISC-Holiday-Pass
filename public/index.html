@@ -2,27 +2,19 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#253fc4" />
-    <title>ISC Holiday Pass · Passeport étudiant</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#1e4d3f" />
+    <meta name="description" content="Votre pass fidélité des vacances, sans appli à télécharger." />
+    <title>ISC Holiday Pass</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="preload" href="/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
-    <script defer src="/common.js"></script>
-    <script defer src="/app.js"></script>
+    <script type="module" src="/student/main.js"></script>
   </head>
   <body>
-    <header>
-      <div class="wrap head">
-        <a class="brand" href="#accueil"
-          ><b>ISC<span>↗</span></b> Holiday Pass</a
-        >
-      </div>
-    </header>
-    <main class="wrap" id="app"></main>
-    <dialog>
-      <form method="dialog">
-        <button class="close" aria-label="Fermer">×</button>
-      </form>
-      <div id="modal"></div>
-    </dialog>
+    <div class="phone" id="app">
+      <div class="loading" role="status"><i></i><i></i><i></i><span class="sr-only">Chargement</span></div>
+    </div>
+    <noscript><p style="padding: 24px">Activez JavaScript pour afficher votre pass.</p></noscript>
   </body>
 </html>
