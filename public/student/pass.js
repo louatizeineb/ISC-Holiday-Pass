@@ -1,27 +1,21 @@
-import { $, $$, banner, copy, esc, footer, frame, money, ordinal, pixel, plural, reducedMotion, sheet, stepRow, toast, when } from '/shared/core.js'
-import { cafeFrame } from '/student/home.js'
+import { $, $$, cardDates, cardRewards, coaster, copy, esc, footer, hero, money, ordinal, plural, reducedMotion, ring, rings, sheet, toast, when } from '/shared/core.js'
+import { cafeBlock } from '/student/home.js'
 
 const itemsLabel = (visit) => visit.items.map((item) => item.qty + ' × ' + esc(item.name)).join(', ')
-const list = (names) => names.map(esc).join(', ')
 const RECENT = 6
 let allPassages = false
 
-function headline(p) {
-  const waiting = p.available.map((reward) => reward.reward)
-  const title = p.visits
-    ? 'Déjà ' + plural(p.visits, 'visite', 'visites') + ' !'
-    : p.campaign.closed
-      ? 'La campagne est terminée'
-      : 'Votre première visite vous attend'
-  let note
-  if (waiting.length) note = 'À retirer au comptoir : ' + list(waiting) + '.'
-  else if (p.campaign.closed)
-    note = p.visits ? 'La campagne est terminée. Merci d’être passé !' : 'Gardez votre pass, il servira pour la prochaine.'
-  else {
-    const ahead = `Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
-    note = p.today.reached ? 'Visite du jour comptée. ' + ahead : ahead
-  }
-  return { title, note }
+const rim = (p) => [p.cafe.name, p.campaign.name]
+
+// The one sentence under the card: where the student stands.
+function standing(p) {
+  if (p.available.length) return p.available.length === 1 ? 'Une récompense vous attend au comptoir.' : p.available.length + ' récompenses vous attendent au comptoir.'
+  if (p.campaign.closed) return p.visits ? 'La campagne est terminée. Merci d’être passé !' : 'La campagne est terminée. Gardez votre pass, il servira pour la prochaine.'
+  const ahead =
+    p.next.remaining === 1
+      ? `Encore une visite avant votre récompense : ${esc(p.next.reward)}.`
+      : `Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
+  return p.visits ? ahead : 'Votre première visite vous attend. ' + ahead
 }
 
 const invited = (n) =>
@@ -31,40 +25,31 @@ const invited = (n) =>
       ? 'Un ami a créé son pass grâce à vous.'
       : n + ' amis ont créé leur pass grâce à vous.'
 
-function stamps(p) {
+function card(p) {
   if (!p.size) return ''
-  const tiers = new Set(p.card.map((tier) => tier.visits))
-  let html = ''
-  for (let n = 1; n <= p.size; n++) {
-    const classes = ['stamp', n <= p.position && 'is-done', tiers.has(n) && 'is-tier']
-    html += `<li class="${classes.filter(Boolean).join(' ')}"><span aria-hidden="true">${n}</span><span class="sr-only">Visite ${n}${n <= p.position ? ', faite' : ''}${tiers.has(n) ? ', récompense' : ''}</span></li>`
-  }
-  return `<ol class="stamps" aria-label="Carte de ${p.size} visites, ${p.position} faites">${html}</ol>`
+  const count =
+    (p.round ? `Carte n° ${p.round + 1} : ` : '') + `${plural(p.position, 'visite', 'visites')} sur ${p.size}`
+  return `<p class="count">${count}</p>${rings({ size: p.size, done: p.position, rewards: cardRewards(p.card), dates: cardDates(p) })}`
 }
+
+const waiting = (p) =>
+  p.available.map((reward) => `<div class="hand"><span><small>À retirer au comptoir</small>${esc(reward.reward)}</span></div>`).join('')
 
 function tierRows(p) {
-  const earlier = p.available
-    .filter((reward) => reward.round < p.round)
-    .map((reward) =>
-      stepRow(pixel('check', { unit: 1, still: true }), esc(reward.reward), '<p class="step-body">Gagné sur votre carte précédente. À retirer au comptoir.</p>'),
-    )
-  const card = p.card.map((tier) => {
-    const body = tier.redeemed
-      ? 'Retiré. Régalez-vous !'
-      : tier.earned
-        ? 'Débloqué : demandez-le au comptoir.'
-        : `À votre ${ordinal(tier.visits)} visite.${p.campaign.closed ? '' : ` Encore ${tier.visits - p.position}.`}`
-    return stepRow(tier.visits, esc(tier.reward), `<p class="step-body">${body}</p>`)
-  })
-  return earlier.concat(card).join('')
-}
-
-function rewardTicket(p) {
-  if (p.available.length)
-    return `<div class="ticket ticket--reward is-inverted"><span class="ticket-heading">${p.available.length > 2 ? p.available.length + ' récompenses' : list(p.available.map((r) => r.reward))}</span><span class="ticket-note">à retirer au comptoir</span></div>`
-  if (p.campaign.closed)
-    return `<div class="ticket ticket--reward"><span class="ticket-heading">À la prochaine</span><span class="ticket-note">la campagne est terminée</span></div>`
-  return `<div class="ticket ticket--reward"><span class="ticket-heading">${esc(p.next.reward)}</span><span class="ticket-note">dans ${plural(p.next.remaining, 'visite', 'visites')}</span></div>`
+  return p.card
+    .map((tier) => {
+      const state = tier.redeemed
+        ? 'Retiré. Régalez-vous !'
+        : tier.earned
+          ? 'Débloqué : demandez-le au comptoir.'
+          : p.campaign.closed
+            ? `À la ${ordinal(tier.visits)} visite.`
+            : tier.visits - p.position === 1
+              ? 'À votre prochaine visite.'
+              : `Dans ${tier.visits - p.position} visites.`
+      return `<li class="${tier.earned && !tier.redeemed ? 'is-ready' : ''}"><b>${ordinal(tier.visits)}</b><span>${esc(tier.reward)}<small>${state}</small></span></li>`
+    })
+    .join('')
 }
 
 function passages(p) {
@@ -74,7 +59,7 @@ function passages(p) {
   return `<p class="section-note">${plural(p.history.length, 'addition', 'additions')}, ${money(p.total)} en tout.</p><ul class="rows">${p.history
     .map(
       (visit, i) =>
-        `<li class="row"${i >= RECENT && !allPassages ? ' hidden' : ''}><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ' · visite du jour déjà comptée'}</span></span><span class="row-end">${money(visit.amount)}</span></li>`,
+        `<li class="row"${i >= RECENT && !allPassages ? ' hidden' : ''}><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ', visite du jour déjà comptée'}</span></span><span class="row-end">${money(visit.amount)}</span></li>`,
     )
     .join('')}</ul>${older > 0 && !allPassages ? `<button type="button" class="link more" id="olderPassages"><span>Voir les ${plural(older, 'passage plus ancien', 'passages plus anciens')}</span></button>` : ''}`
 }
@@ -101,43 +86,23 @@ function menu(p) {
 
 export function pass(p) {
   const arrived = p.scanned && Date.now() - Date.parse(p.scanned) < 10 * 60 * 1000
-  const { title, note } = headline(p)
   return `<main>
-    <section class="hero" aria-label="Mon pass">
-      ${banner('HOLIDAY PASS', 'banner-hero')}
-      <div class="hero-inner">
-        <h1 class="hero-title reveal-mask"><span class="reveal-line">ISC</span></h1>
-        <p class="hero-pass-name reveal-mask beside-sticker"><span class="reveal-line">${esc(p.campaign.name)}</span></p>
-        <p class="hero-student reveal-mask beside-sticker"><span class="reveal-line">de ${esc(p.name)}</span></p>
-        <div class="ticket-group">
-          <button type="button" class="ticket ticket--pass ticket--hero" id="present" aria-label="Afficher mon QR code en grand">
-            <span class="ticket-heading">Mon pass</span>
-            <span class="qr-frame"><span class="qr-paper"><img class="qr-img" src="${p.qr}" alt="" /></span></span>
-            <span class="ticket-note" aria-live="polite">${arrived ? 'Pass reconnu au comptoir' : 'à montrer au comptoir'}</span>
-          </button>
-        </div>
-      </div>
-      <a href="#carte" class="sticker" aria-label="${plural(p.visits, 'visite', 'visites')} : voir ma carte">
-        <span class="sticker-count" aria-hidden="true">${p.visits}</span>
-        <span class="sticker-label" aria-hidden="true">${p.visits === 1 ? 'visite' : 'visites'}</span>
-      </a>
+    ${hero('Bonjour ' + esc(p.name), `<span aria-live="polite">${arrived ? 'Pass reconnu au comptoir.' : 'Montrez ce code au comptoir à chaque visite.'}</span>`)}
+    <button type="button" class="table" id="present" aria-label="Afficher mon QR code en grand">
+      ${coaster(`<img src="${p.qr}" alt="" />`, rim(p))}
+    </button>
+    <section class="section" id="carte" aria-label="Ma carte">
+      ${card(p)}
+      <p class="next">${standing(p)}</p>
+      ${p.today.reached && !p.campaign.closed && !p.available.length ? '<p class="section-note">La visite du jour est comptée.</p>' : ''}
+      ${waiting(p)}
     </section>
-    <section class="slab slab--banners" id="carte" aria-label="Ma carte">
-      <div class="guide-line guide-line--left" aria-hidden="true"></div>
-      <div class="guide-line guide-line--right" aria-hidden="true"></div>
-      ${banner('HOLIDAY PASS', 'banner-slab-top')}
-      ${frame(pixel('trophy') + `<h2 class="frame-title">${title}</h2><p class="frame-note">${note}</p>`)}
-      ${stamps(p)}
-      <div class="steps-list">${tierRows(p)}</div>
-      ${banner('HOLIDAY PASS', 'banner-slab-bottom')}
+    <section class="section" id="recompenses" aria-label="Les récompenses">
+      <h2 class="section-title">Les récompenses</h2>
+      <ol class="steps">${tierRows(p)}</ol>
+      <p class="section-note">Carte pleine ? La visite suivante en ouvre une nouvelle.</p>
     </section>
-    <section class="reward-strip" aria-label="${p.available.length ? 'Récompense à retirer' : 'Prochaine récompense'}">
-      ${pixel('reward')}
-      ${rewardTicket(p)}
-    </section>
-    <section class="slab slab--tight slab--ruled" id="cafe" aria-label="Le café">
-      ${cafeFrame(p.cafe, 'frame--flush')}
-    </section>
+    ${cafeBlock(p.cafe)}
     <section class="section" id="passages" aria-label="Mes passages">
       <h2 class="section-title">Mes passages</h2>
       ${passages(p)}
@@ -148,13 +113,13 @@ export function pass(p) {
       <p class="section-note">${invited(p.invited)}</p>
       <button type="button" class="link" id="share"><span>Partager mon lien</span></button>
     </section>
-  </main>${footer(p.cafe.name, '<a href="/confidentialite"><span class="underline-link">Confidentialité</span></a>')}`
+  </main>${footer(p.cafe.name, '<a href="/confidentialite">Confidentialité</a>')}`
 }
 
 export function wirePass(p) {
   $('#present').onclick = () => {
     const dialog = sheet(
-      `<div class="present"><h2 class="section-title">${esc(p.name)}</h2><span class="qr-frame"><span class="qr-paper"><img class="qr-img" src="${p.qr}" alt="QR code de mon pass" /></span></span><p class="pass-number">ISC-${esc(p.id)}</p><p class="section-note">Si le scan hésite, montez la luminosité de l’écran.</p><a class="link" download="holiday-pass.png" href="${p.qr}"><span>Enregistrer l’image</span></a></div>`,
+      `<div class="present"><h2 class="section-title">${esc(p.name)}</h2><div class="table">${coaster(`<img src="${p.qr}" alt="QR code de mon pass" />`, rim(p))}</div><p class="pass-number">ISC-${esc(p.id)}</p><p class="section-note">Si le scan hésite, montez la luminosité de l’écran.</p><a class="link" download="holiday-pass.png" href="${p.qr}"><span>Enregistrer l’image</span></a></div>`,
       { label: 'Mon QR code' },
     )
     dialog.dataset.present = ''
@@ -187,25 +152,21 @@ function land(p) {
   el.className = 'landing'
   el.setAttribute('aria-live', 'assertive')
   el.innerHTML =
-    frame(
-      pixel('trophy') +
-        `<p class="landing-count">${p.visits}<small>${p.visits === 1 ? 're' : 'e'} visite</small></p>` +
-        `<h2 class="frame-title">${unlocked ? 'Récompense débloquée' : 'Visite enregistrée'}</h2>` +
-        `<p class="frame-note">${
-          unlocked
-            ? esc(unlocked.reward) + '. Demandez-la au comptoir.'
-            : `${money(visit.amount)}. Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
-        }</p>`,
-    ) + '<span class="landing-hint">Touchez pour continuer</span>'
+    `<span class="landing-ring">${ring(p.visits, 1.5)}<span class="landing-count">${p.visits}<small>${p.visits === 1 ? 're' : 'e'}</small></span></span>` +
+    `<h2>${unlocked ? 'Récompense débloquée' : 'Visite enregistrée'}</h2>` +
+    `<p>${
+      unlocked
+        ? esc(unlocked.reward) + '. Demandez-la au comptoir.'
+        : `${money(visit.amount)}. Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
+    }</p>` +
+    '<span class="landing-hint">Touchez pour continuer</span>'
   document.body.append(el)
-  requestAnimationFrame(() => el.querySelectorAll('.frame, .px').forEach((node) => node.classList.add('is-visible')))
   navigator.vibrate?.(unlocked ? [60, 60, 120] : 60)
   const leave = () => {
     if (el.classList.contains('is-leaving')) return
     el.classList.add('is-leaving')
     setTimeout(() => el.remove(), reducedMotion() ? 0 : 220)
-    const fresh = $('.stamp.is-done:nth-child(' + p.position + ')')
-    fresh?.classList.add('is-new')
+    $('.rings li:nth-child(' + p.position + ')')?.classList.add('is-new')
     $('#carte')?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
   }
   el.onclick = leave

@@ -11,10 +11,10 @@ export function openRecovery() {
          <input id="who" name="q" autocomplete="off" enterkeyhint="search" />
        </label>
        ${alertSlot}
-       <button type="submit" class="ticket ticket--wide"><span class="ticket-heading">Chercher</span></button>
+       <button type="submit" class="btn">Chercher</button>
      </form>
      <div id="found"></div>`,
-    { slab: true, label: 'Pass perdu' },
+    { label: 'Pass perdu' },
   )
   const found = $('#found', dialog)
   submit($('#find', dialog), async (data) => {
@@ -26,7 +26,7 @@ export function openRecovery() {
           .slice(0, 8)
           .map(
             (s) =>
-              `<li><button type="button" class="row" data-student="${s.id}"><span class="row-main">${esc(s.name)}<span class="row-sub">${s.phone ? esc(s.phone) + ' · ' : ''}inscrit le ${when(s.created)}</span></span><span class="row-end">Choisir</span></button></li>`,
+              `<li><button type="button" class="row" data-student="${s.id}"><span class="row-main">${esc(s.name)}<span class="row-sub">${s.phone ? esc(s.phone) + ', ' : ''}inscrit le ${when(s.created)}</span></span><span class="row-end">Choisir</span></button></li>`,
           )
           .join('')}</ul>${results.length > 8 ? '<p class="section-note">D’autres pass correspondent. Ajoutez des lettres ou cherchez par numéro.</p>' : ''}`
       : `<div class="form">${notice('Personne à ce nom ou ce numéro. Essayez une autre orthographe, ou créez un nouveau pass.', { quiet: true })}</div>`
@@ -39,8 +39,8 @@ export function openRecovery() {
       $('.sheet-body', dialog).innerHTML = `<h2 class="section-title">Code à donner</h2>
         <p class="big-code num" aria-label="Code ${issued.code.split('').join(' ')}">${issued.code.slice(0, 3)} ${issued.code.slice(3)}</p>
         <p class="section-note">Valable ${issued.minutes} minutes, une seule fois. L’étudiant le saisit sur son téléphone dans « J’ai déjà un pass », ou scanne ce QR code avec son appareil photo.</p>
-        <span class="qr-frame" style="background:var(--paper);margin-top:24px"><img class="qr-img" style="width:200px;height:200px" src="${issued.qr}" alt="QR code de récupération" /></span>
-        <div class="form"><button type="button" class="ticket ticket--wide" data-close><span class="ticket-heading">Terminé</span></button></div>`
+        <img class="code-qr" src="${issued.qr}" alt="QR code de récupération" />
+        <div class="form"><button type="button" class="btn" data-close>Terminé</button></div>`
     } catch (error) {
       found.insertAdjacentHTML('afterbegin', `<div class="form">${notice(esc(error.message))}</div>`)
     }

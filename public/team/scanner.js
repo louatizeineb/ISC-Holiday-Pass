@@ -1,4 +1,4 @@
-import { $, $$, api, banner, dinars, esc, frameBorders, money, notice, ordinal, pixel, plural, reducedMotion, toast } from '/shared/core.js'
+import { $, $$, api, cardDates, cardRewards, dinars, esc, hero, money, notice, ordinal, plural, reducedMotion, rings, strip, toast } from '/shared/core.js'
 import { teamApi } from '/team/api.js'
 import { openRecovery } from '/team/recovery.js'
 
@@ -40,11 +40,11 @@ export function mountScanner(root, { demo = false } = {}) {
     student = null
     clearTimeout(returnTimer)
     root.innerHTML = `<main class="scan">
-      ${banner('SCANNER', 'scan-banner')}
-      <div class="viewfinder">${frameBorders}
+      <h1>Scanner un pass</h1>
+      <div class="viewfinder">
         <video playsinline muted hidden></video>
         <div class="viewfinder-corners" hidden></div>
-        <div class="viewfinder-msg" id="camState">${pixel('qr', { unit: 4, still: true })}<p class="frame-note">Ouverture de la caméra…</p></div>
+        <div class="viewfinder-msg" id="camState"><p>Ouverture de la caméra…</p></div>
       </div>
       <p class="scan-caption" role="status" id="caption">${message}</p>
       <form class="scan-pad form" id="manual" hidden novalidate>
@@ -52,10 +52,10 @@ export function mountScanner(root, { demo = false } = {}) {
           <input id="passId" name="id" placeholder="ISC-…" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="search" />
         </label>
         <div role="alert"></div>
-        <button type="submit" class="ticket ticket--wide"><span class="ticket-heading">Chercher ce pass</span></button>
+        <button type="submit" class="btn">Chercher ce pass</button>
       </form>
       <p class="scan-rule" id="rule"></p>
-      <div class="scan-foot slab-links">
+      <div class="scan-foot">
         <button type="button" class="link" id="byNumber"><span>Saisir un numéro</span></button>
         <button type="button" class="link" id="lost"><span>Pass perdu ?</span></button>
         ${demo ? '<button type="button" class="link" id="demoScan"><span>Démo : scanner le pass de ce navigateur</span></button>' : ''}
@@ -106,7 +106,7 @@ export function mountScanner(root, { demo = false } = {}) {
     $('video', root).hidden = true
     $('.viewfinder-corners', root).hidden = true
     state.hidden = false
-    state.innerHTML = `${pixel('alert', { unit: 6, still: true })}<p class="frame-note">${message}</p><button type="button" class="link" id="retryCam"><span>Réessayer la caméra</span></button>`
+    state.innerHTML = `<p>${message}</p><button type="button" class="link" id="retryCam"><span>Réessayer la caméra</span></button>`
     $('#retryCam', root).onclick = () => ready()
     $('#manual', root).hidden = false
   }
@@ -191,29 +191,32 @@ export function mountScanner(root, { demo = false } = {}) {
     p.available
       .map(
         (reward) =>
-          `<div class="handover"><span><small>À remettre</small>${esc(reward.reward)}</span><button type="button" class="chip" data-redeem="${reward.round}:${reward.visits}">Remis</button></div>`,
+          `<div class="hand"><span><small>À remettre maintenant</small>${esc(reward.reward)}</span><button type="button" data-redeem="${reward.round}:${reward.visits}">Remis</button></div>`,
       )
       .join('')
 
-  function who(p) {
-    const meta = p.visits
-      ? `${plural(p.visits, 'visite', 'visites')} · ${p.next.newCard ? 'carte pleine' : `prochaine récompense dans ${p.next.remaining}`}`
-      : 'Première visite'
-    const rule = p.campaign.closed
-      ? notice('La campagne est terminée : plus de visites à enregistrer. Les récompenses restent à remettre.')
-      : p.today.reached
-        ? notice(
-            `Déjà ${p.today.limit === 1 ? 'une visite comptée' : p.today.limit + ' visites comptées'} aujourd’hui. L’addition sera enregistrée, sans nouveau tampon.`,
-          )
-        : ''
-    return `<div class="who"><h1 class="who-name">${esc(p.name)}</h1><p class="who-meta">${meta}</p>${rule}${handovers(p)}</div>`
-  }
+  const card = (p, fresh = 0) =>
+    p.size && p.size <= 20 ? rings({ size: p.size, done: p.position, rewards: cardRewards(p.card), dates: cardDates(p), fresh, mini: true }) : ''
 
   function counter(error = '') {
     const p = student
     const closed = p.campaign.closed
-    root.innerHTML = `<main class="scan">
-      ${who(p)}
+    const meta = p.visits
+      ? `${plural(p.visits, 'visite', 'visites')}, ${p.next.newCard ? 'carte pleine' : p.next.remaining === 1 ? 'récompense à la prochaine' : `prochaine récompense dans ${p.next.remaining}`}`
+      : 'Première visite'
+    const rule = closed
+      ? notice('La campagne est terminée : plus de visites à enregistrer. Les récompenses restent à remettre.')
+      : p.today.reached
+        ? notice(
+            `Déjà ${p.today.limit === 1 ? 'une visite comptée' : p.today.limit + ' visites comptées'} aujourd’hui. L’addition sera enregistrée, sans nouveau rond sur la carte.`,
+          )
+        : ''
+    root.innerHTML = `<main class="counter">
+      ${hero(`<span class="who-name">${esc(p.name)}</span>`, meta)}
+      ${strip}
+      <div class="counter-body">
+      ${rule}${handovers(p)}
+      ${card(p)}
       ${
         closed
           ? ''
@@ -222,20 +225,20 @@ export function mountScanner(root, { demo = false } = {}) {
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" class="key" data-key="${n}">${n}</button>`).join('')}
         <button type="button" class="key" data-key="," aria-label="Virgule">,</button>
         <button type="button" class="key" data-key="0">0</button>
-        <button type="button" class="key" data-key="back" aria-label="Effacer">${pixel('back', { unit: 3, still: true })}</button>
+        <button type="button" class="key" data-key="back" aria-label="Effacer"><svg width="30" height="22" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H10L2 11l8-9Z"/><path d="m15 8 6 6m0-6-6 6"/></svg></button>
       </div>
       ${
         p.menu.length
           ? `<details class="items"><summary class="link"><span>Détailler les articles</span></summary><div class="chips">${p.menu
-              .map((item) => `<button type="button" class="chip" data-item="${item.id}">${esc(item.name)} · <b>${dinars(item.price)}</b><b data-qty></b></button>`)
+              .map((item) => `<button type="button" class="chip" data-item="${item.id}">${esc(item.name)} <b>${dinars(item.price)}</b><b data-qty></b></button>`)
               .join('')}</div></details>`
           : ''
       }
-      <div class="scan-pad" role="alert" id="payError" style="margin-top:12px">${error ? notice(esc(error)) : ''}</div>
-      <button type="button" class="ticket ticket--wide" id="validate" disabled><span class="ticket-heading">Valider la visite</span><span class="ticket-note" id="validateNote">saisissez l’addition</span></button>`
+      <div role="alert" id="payError">${error ? notice(esc(error)) : ''}</div>
+      <button type="button" class="btn" id="validate" disabled>Valider la visite<small id="validateNote">saisissez l’addition</small></button>`
       }
-      <p class="scan-rule" id="rule"></p>
-      <div class="scan-foot slab-links"><button type="button" class="link" id="cancel"><span>${closed ? 'Scanner le suivant' : 'Annuler'}</span></button></div>
+      <div class="counter-foot"><button type="button" class="link" id="cancel"><span>${closed ? 'Scanner le suivant' : 'Annuler ce scan'}</span></button></div>
+      </div>
     </main>`
     $('#cancel', root).onclick = () => ready()
     if (!closed) paint()
@@ -260,8 +263,8 @@ export function mountScanner(root, { demo = false } = {}) {
       : !ok
         ? 'minimum ' + money(min)
         : student.today.reached
-          ? money(total) + ' · sans tampon'
-          : money(total) + ' · ' + ordinal(student.visits + 1) + ' visite'
+          ? money(total) + ', sans nouveau rond'
+          : money(total) + ', ' + ordinal(student.visits + 1) + ' visite'
   }
 
   function press(key) {
@@ -311,14 +314,13 @@ export function mountScanner(root, { demo = false } = {}) {
     const { counted, amount: paid } = p.recorded
     navigator.vibrate?.(counted ? [50, 40, 90] : 50)
     root.innerHTML = `<main class="scan-done" aria-live="assertive">
-      ${pixel('check', { unit: 8 })}
       <h1 class="done-title">${counted ? 'Visite enregistrée' : 'Addition enregistrée'}</h1>
-      <p class="done-meta">${esc(p.name)} · ${counted ? ordinal(p.visits) + ' visite' : 'visite du jour déjà comptée'} · ${money(paid)}</p>
+      <p class="done-meta"><b>${esc(p.name)}</b>, ${counted ? ordinal(p.visits) + ' visite' : 'visite du jour déjà comptée'}, ${money(paid)}</p>
+      ${card(p, counted ? p.position : 0)}
       <div id="handovers">${handovers(p)}</div>
-      <button type="button" class="ticket ticket--wide is-inverted" id="next"><span class="ticket-heading">Scanner le suivant</span></button>
+      <button type="button" class="btn" id="next">Scanner le suivant</button>
       <div class="countdown" id="countdown" hidden></div>
     </main>`
-    requestAnimationFrame(() => $('.px', root)?.classList.add('is-visible'))
     $('#next', root).onclick = () => ready()
     autoReturn()
   }

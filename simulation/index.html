@@ -21,23 +21,25 @@
         width: min(390px, calc(100vw - 48px));
       }
       .sim-device h2 {
-        font-family: var(--font-pixel);
-        font-size: 27px;
-        line-height: 33px;
-        font-weight: 400;
+        font-size: 24px;
+        line-height: 28px;
+        font-weight: 800;
       }
       .sim-device p {
         margin-top: 4px;
-        font-size: 12px;
-        line-height: 16px;
-        min-height: 32px;
+        font-size: 15px;
+        line-height: 20px;
+        min-height: 40px;
+        color: var(--muted);
       }
       .sim-device iframe {
         margin-top: 12px;
         display: block;
         width: 100%;
         height: min(780px, calc(100dvh - 48px));
-        border: 1px solid var(--blue);
+        border: 0;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px var(--line);
         background: var(--paper);
       }
       @media (min-width: 900px) {

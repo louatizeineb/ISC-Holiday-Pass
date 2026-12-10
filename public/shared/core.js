@@ -50,192 +50,104 @@ export async function api(url, body, headers = {}) {
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Icons are drawn like the banners are set: on a pixel grid.
-const ICONS = {
-  trophy: [
-    '....############....',
-    '....############....',
-    '.##################.',
-    '.#..############..#.',
-    '.#..############..#.',
-    '.##.############.##.',
-    '....############....',
-    '.....##########.....',
-    '......########......',
-    '........####........',
-    '.........##.........',
-    '.........##.........',
-    '......########......',
-    '.....##########.....',
-  ],
-  reward: [
-    '...#####...',
-    '..#######..',
-    '.#########.',
-    '.###.##.##.',
-    '.#########.',
-    '..#######..',
-    '..#######..',
-    '...#####...',
-    '...#####...',
-    '....###....',
-    '....###....',
-    '.....#.....',
-    '...#####...',
-    '..#######..',
-  ],
-  cup: [
-    '...#..#..#....',
-    '..#..#..#.....',
-    '...#..#..#....',
-    '..............',
-    '###########...',
-    '#############.',
-    '###########.#.',
-    '###########.#.',
-    '############..',
-    '###########...',
-    '.#########....',
-    '..#######.....',
-    '..............',
-    '##############',
-  ],
-  check: [
-    '...........##',
-    '..........###',
-    '.........###.',
-    '........###..',
-    '##.....###...',
-    '###...###....',
-    '.###.###.....',
-    '..#####......',
-    '...###.......',
-    '....#........',
-  ],
-  pin: [
-    '..#####..',
-    '.#######.',
-    '###...###',
-    '###...###',
-    '###...###',
-    '.#######.',
-    '.#######.',
-    '..#####..',
-    '..#####..',
-    '...###...',
-    '...###...',
-    '....#....',
-  ],
-  alert: ['.##.', '.##.', '.##.', '.##.', '.##.', '....', '.##.', '.##.'],
-  back: ['...#.....', '..##.....', '.########', '#########', '.########', '..##.....', '...#.....'],
-  lock: [
-    '..#####..',
-    '.##...##.',
-    '.#.....#.',
-    '.#.....#.',
-    '#########',
-    '#########',
-    '####.####',
-    '####.####',
-    '#########',
-    '#########',
-  ],
-  qr: [
-    '#######.#.#.#######',
-    '#.....#..##.#.....#',
-    '#.###.#.#.#.#.###.#',
-    '#.###.#.##..#.###.#',
-    '#.###.#..#..#.###.#',
-    '#.....#.#.#.#.....#',
-    '#######.#.#.#######',
-    '........##.........',
-    '#.##.##..#.##.#.##.',
-    '.#..#..##.#..##.#.#',
-    '##.#.###..##.#..##.',
-    '........#.#.##.#..#',
-    '#######..##.#.##.#.',
-    '#.....#.#..##...###',
-    '#.###.#.##.#.##.#..',
-    '#.###.#..#.##.#.##.',
-    '#.###.#.#.#..##..##',
-    '#.....#.##.#.#.##.#',
-    '#######.#.##.##.#.#',
-  ],
+// Every coffee ring borrows one of five uneven edges, so no two side by side
+// look alike and a full card stays cheap to draw.
+function stains() {
+  if (document.getElementById('stains')) return
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<svg id="stains" width="0" height="0" aria-hidden="true" style="position:absolute">${[3, 17, 24, 38, 45]
+      .map(
+        (seed, i) =>
+          `<filter id="stain${i}" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>`,
+      )
+      .join('')}</svg>`,
+  )
 }
 
-export function pixel(name, { unit = 5, still = false } = {}) {
-  const rows = ICONS[name]
-  const width = rows[0].length
-  const body = rows
-    .map((row, y) => {
-      let rects = ''
-      for (const run of row.matchAll(/#+/g))
-        rects += `<rect x="${run.index * unit}" y="${y * unit}" width="${run[0].length * unit}" height="${unit}"/>`
-      return `<g class="px-row" style="transition-delay:${600 + (rows.length - 1 - y) * 40}ms">${rects}</g>`
-    })
-    .join('')
-  return `<svg class="px${still ? ' px--still' : ''}" width="${width * unit}" height="${rows.length * unit}" viewBox="0 0 ${width * unit} ${rows.length * unit}" aria-hidden="true">${body}</svg>`
+// The mark a cup leaves on paper: a pale band, a darker outer edge, gaps.
+export function ring(n = 1, strong = 1.25) {
+  stains()
+  const dx = (n % 3) - 1
+  const o = (value) => Math.min(1, value * strong).toFixed(2)
+  return `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#stain${n % 5})" transform="rotate(${(n * 67) % 360} 50 50)" fill="none" stroke-linecap="round"><circle cx="50" cy="50" r="39" stroke="#a35a1f" stroke-width="3.4" stroke-opacity="${o(0.3)}" stroke-dasharray="150 8 60 5 14 8"/><circle cx="50" cy="50" r="41" stroke="#5c2f10" stroke-width="1.3" stroke-opacity="${o(0.8)}" stroke-dasharray="104 9 62 15 40 6 12 10"/><circle cx="50" cy="50" r="37.2" stroke="#7a4117" stroke-width=".7" stroke-opacity="${o(0.55)}" stroke-dasharray="40 30 70 18 22 54"/><circle cx="${52 + dx * 2}" cy="${51 - dx}" r="43.5" stroke="#7a4117" stroke-width=".9" stroke-opacity="${o(0.4)}" stroke-dasharray="34 240" stroke-dashoffset="${n * 63}"/><circle cx="${90 + (n % 4)}" cy="${72 + (n % 6)}" r="1.5" fill="#5c2f10" fill-opacity=".7"/><circle cx="${94 + (n % 3)}" cy="${66 + (n % 5)}" r=".8" fill="#5c2f10" fill-opacity=".6"/></g></svg>`
 }
 
-export const banner = (text, variant) =>
-  `<div class="banner-wrap" aria-hidden="true"><span class="banner-text ${variant}">${esc(text)}</span></div>`
+// "Un café offert" fits in a ring as "café". Anything longer says "offert".
+export function rewardWord(reward) {
+  const word = String(reward)
+    .trim()
+    .replace(/^(?:une?|les?|la|des|du|l[’'])\s*/i, '')
+    .replace(/\s+(?:offert|gratuit)e?s?$/i, '')
+    .trim()
+    .toLowerCase()
+  return word && word.length <= 11 && word.split(/\s+/).length <= 2 ? word : 'offert'
+}
 
-export const frameBorders =
-  '<span class="frame-border frame-border--top" aria-hidden="true"></span><span class="frame-border frame-border--right" aria-hidden="true"></span><span class="frame-border frame-border--bottom" aria-hidden="true"></span><span class="frame-border frame-border--left" aria-hidden="true"></span>'
+// The card: one slot per visit. A visit leaves a ring and its date; a reward
+// visit carries the reward's name in handwriting.
+export function rings({ size, done, rewards, dates = [], fresh = 0, mini = false }) {
+  let html = ''
+  for (let n = 1; n <= size; n++) {
+    const reward = rewards.get(n)
+    const made = n <= done
+    const word = reward ? rewardWord(reward) : ''
+    const date = made ? dates[n - 1] || '' : ''
+    html += `<li class="${[made && 'is-done', reward && 'is-reward', n === fresh && 'is-fresh'].filter(Boolean).join(' ')}">${made ? ring(n, n === fresh ? 1.5 : 1.25) : '<span class="ring-slot"></span>'}<i aria-hidden="true"${word.length > 8 ? ' class="is-long"' : ''}>${reward ? esc(word) : made ? '' : n}</i>${mini ? '' : `<small aria-hidden="true">${n === fresh ? 'aujourd’hui' : esc(date)}</small>`}<span class="sr-only">Visite ${n}${made ? ', faite' + (date ? ' le ' + esc(date) : '') : ''}${reward ? ', récompense : ' + esc(reward) : ''}</span></li>`
+  }
+  return `<ol class="rings${mini ? ' rings--mini' : ''}" aria-label="Carte de ${size} visites, ${done} faites">${html}</ol>`
+}
 
-export const frame = (inner, variant = '') => `<div class="frame ${variant}">${frameBorders}${inner}</div>`
+// The dates of the counted visits on the card in progress, oldest first.
+export function cardDates(p) {
+  return p.history
+    .filter((visit) => visit.counted)
+    .slice(0, p.position)
+    .reverse()
+    .map((visit) => parse(visit.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))
+}
+export const cardRewards = (tiers) => new Map(tiers.map((tier) => [tier.visits, tier.reward]))
 
-export const stepRow = (disc, title, body = '') =>
-  `<article class="step-row"><span class="step-rule" aria-hidden="true"></span><span class="step-disc">${disc}</span><h3 class="step-title">${title}</h3>${body}</article>`
+// The café's coaster. Whatever sits on it (the QR code) is the pass.
+let rims = 0
+export function coaster(inner, words) {
+  const names = words.filter(Boolean).map((word) => String(word).trim())
+  let unit = names.join(' ✦\uFE0E ') + ' ✦\uFE0E '
+  if (unit.length > 96) unit = names[0] + ' ✦\uFE0E '
+  const text = unit.repeat(Math.max(1, Math.round(72 / unit.length)))
+  const size = Math.max(8, Math.min(14, 640 / (text.length * 0.66)))
+  const id = 'rim' + ++rims
+  return `<span class="coaster"><svg viewBox="0 0 248 248" aria-hidden="true"><circle cx="124" cy="124" r="123" fill="#fff"/><circle cx="124" cy="124" r="118.5" fill="none" stroke="#1c1b18" stroke-width="1.5"/><circle cx="124" cy="124" r="96" fill="none" stroke="#1c1b18" stroke-width=".75"/><defs><path id="${id}" d="M124 124m-103 0a103 103 0 1 1 206 0a103 103 0 1 1-206 0"/></defs><text font-size="${size.toFixed(1)}"><textPath href="#${id}" textLength="640" lengthAdjust="spacing">${esc(text)}</textPath></text></svg>${inner}</span>`
+}
 
 export const loading = (label = 'Chargement') =>
   `<div class="loading" role="status"><i></i><i></i><i></i><span class="sr-only">${label}</span></div>`
 
-export const notice = (message, { quiet = false, icon = 'alert' } = {}) =>
-  `<div class="notice${quiet ? ' notice--quiet' : ''}">${icon ? pixel(icon, { unit: 2, still: true }) : ''}<span>${message}</span></div>`
+export const notice = (message, { quiet = false } = {}) =>
+  `<div class="notice${quiet ? ' notice--quiet' : ''}"><span>${message}</span></div>`
 
-export const header = (role) =>
-  `<header class="site-header"><button type="button" class="menu-btn" data-menu aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true"><span></span><span></span><span></span></span><span class="menu-label">Menu</span></button><span class="header-role">${esc(role)}</span></header>`
+export const header = (title) =>
+  `<header class="topbar"><span class="topbar-title">${esc(title)}</span><button type="button" class="topbar-link" data-menu aria-haspopup="dialog">Menu</button></header>`
+
+export const hero = (title, lead = '', more = '') =>
+  `<div class="hero"><h1>${title}</h1>${lead ? `<p class="hero-lead">${lead}</p>` : ''}${more}</div>`
+
+export const strip = '<div class="strip" aria-hidden="true"></div>'
 
 export const footer = (owner, links) =>
-  `<footer class="site-footer">${banner('HOLIDAY PASS', 'banner-footer')}<div class="footer-legal-row"><p>${esc(owner)}</p><nav class="footer-links" aria-label="Informations">${links}</nav></div></footer>`
+  `<footer class="site-footer"><p>${esc(owner)}</p><nav class="footer-links" aria-label="Informations">${links}</nav></footer>`
 
-// Things below the fold draw themselves when they scroll into view. Once a
-// screen is live, updates arrive already drawn.
-let observer
-export function settle(root = document) {
-  const targets = $$('.frame, .step-row, .ticket--reward, .site-footer, .px', root)
-  if (reducedMotion() || document.body.classList.contains('is-live') || !('IntersectionObserver' in window)) {
-    for (const el of targets) el.classList.add('is-visible')
-    return
-  }
-  observer ??= new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        const el = entry.target
-        const index = el.classList.contains('step-row') ? [...el.parentNode.children].indexOf(el) : 0
-        setTimeout(() => el.classList.add('is-visible'), Math.min(index, 6) * 80)
-        observer.unobserve(el)
-      }
-    },
-    { threshold: 0.15 },
-  )
-  for (const el of targets) observer.observe(el)
-}
-
-export function sheet(html, { slab = false, label = '' } = {}) {
+export function sheet(html, { label = '' } = {}) {
   const dialog = document.createElement('dialog')
-  dialog.className = 'sheet' + (slab ? ' sheet--slab' : '')
+  dialog.className = 'sheet'
   if (label) dialog.setAttribute('aria-label', label)
-  dialog.innerHTML = `<div class="sheet-inner"><div class="sheet-bar no-print"><button type="button" class="close-btn" data-close aria-label="Fermer">Fermer</button></div><div class="sheet-body">${html}</div></div>`
+  dialog.innerHTML = `<div class="sheet-inner"><div class="sheet-bar no-print"><button type="button" class="topbar-link" data-close>Fermer</button></div><div class="sheet-body">${html}</div></div>`
   document.body.append(dialog)
   dialog.addEventListener('click', (event) => {
     if (event.target.closest('[data-close]') || event.target === dialog) dialog.close()
   })
   dialog.addEventListener('close', () => dialog.remove())
   dialog.showModal()
-  settle(dialog)
   return dialog
 }
 
@@ -243,7 +155,7 @@ export function openMenu(items, foot = '') {
   const dialog = document.createElement('dialog')
   dialog.className = 'menu'
   dialog.setAttribute('aria-label', 'Menu')
-  dialog.innerHTML = `<div class="menu-inner"><div class="site-header"><button type="button" class="menu-btn" data-close><span class="menu-label">Fermer</span></button></div><ul class="menu-list">${items
+  dialog.innerHTML = `<div class="menu-inner"><div class="topbar"><span class="topbar-title">Menu</span><button type="button" class="topbar-link" data-close>Fermer</button></div><ul class="menu-list">${items
     .map((item) =>
       item.href
         ? `<li><a href="${esc(item.href)}"${item.current ? ' aria-current="page"' : ''}>${esc(item.label)}</a></li>`

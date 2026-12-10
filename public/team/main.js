@@ -1,4 +1,4 @@
-import { $, alertSlot, api, banner, esc, frameBorders, header, loading, notice, openMenu, pixel, settle, submit } from '/shared/core.js'
+import { $, alertSlot, api, esc, hero, header, loading, notice, openMenu, strip, submit } from '/shared/core.js'
 import { onExpired } from '/team/api.js'
 import { mountScanner } from '/team/scanner.js'
 
@@ -19,33 +19,30 @@ function mount(html, layout) {
   app.className = layout
   document.body.classList.remove('is-live')
   app.innerHTML = html
-  settle(app)
   window.scrollTo(0, 0)
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('is-live')))
 }
 
 function login(demo) {
   mount(
-    `<header class="site-header slab"><span class="menu-label">Équipe</span><span class="header-role">Accès réservé</span></header>
-    <main class="scan">
-      ${banner('ÉQUIPE', 'scan-banner')}
-      <form class="scan-pad form" id="login">
-        <div class="frame frame--left" style="margin:0">${frameBorders}
-          ${pixel('lock', { unit: 4 })}
-          <h1 class="frame-title frame-title--big" style="margin-top:20px">Espace équipe</h1>
-          <p class="frame-note">${demo ? 'Démonstration locale : choisissez un rôle.' : 'Saisissez le code du service ou celui du gérant.'}</p>
-        </div>
+    `<header class="topbar"><span class="topbar-title">Équipe</span></header>
+    <main>
+      ${hero('Espace équipe', demo ? 'Démonstration locale : choisissez un rôle.' : 'Saisissez le code du service ou celui du gérant.')}
+      ${strip}
+      <section class="section">
+      <form class="form" id="login" style="margin-top:0">
         ${
           demo
-            ? `${alertSlot}<button type="submit" class="ticket ticket--wide" name="key" value="service-demo"><span class="ticket-heading">Ouvrir le service</span><span class="ticket-note">scanner et encaisser</span></button>
-               <button type="submit" class="ticket ticket--wide" name="key" value="admin-demo"><span class="ticket-heading">Ouvrir la gestion</span><span class="ticket-note">tableau de bord et réglages</span></button>`
+            ? `${alertSlot}<button type="submit" class="btn" name="key" value="service-demo">Ouvrir le service<small>scanner et encaisser</small></button>
+               <button type="submit" class="btn btn--ink" name="key" value="admin-demo">Ouvrir la gestion<small>tableau de bord et réglages</small></button>`
             : `<label class="field" for="key">Code d’accès
                  <input id="key" name="key" type="password" autocomplete="current-password" enterkeyhint="go" required />
                </label>
                ${alertSlot}
-               <button type="submit" class="ticket ticket--wide"><span class="ticket-heading">Entrer</span></button>`
+               <button type="submit" class="btn">Entrer</button>`
         }
       </form>
+      </section>
     </main>`,
     'phone',
   )
@@ -113,13 +110,13 @@ async function render() {
       mount(header('Gérant') + '<main id="view">' + loading() + '</main>', 'wide')
       unmount = mountSettings($('#view'))
     } else {
-      mount(`<div class="slab">${header(admin ? 'Gérant' : 'Service')}</div><div id="view" style="display:contents"></div>`, 'phone')
+      mount(`${header(admin ? 'Comptoir, gérant' : 'Comptoir')}<div id="view" style="display:contents"></div>`, 'phone')
       unmount = mountScanner($('#view'), { demo: session.demo })
     }
   } catch (error) {
     if (run !== token) return
     mount(
-      `<main class="section"><h1 class="section-title">Oups</h1><div class="form">${notice(esc(error.message))}<button type="button" class="ticket is-inverted" id="again"><span class="ticket-heading">Réessayer</span></button></div></main>`,
+      `<main class="section"><h1 class="section-title">Oups</h1><div class="form">${notice(esc(error.message))}<button type="button" class="btn" id="again">Réessayer</button></div></main>`,
       'phone',
     )
     $('#again').onclick = render

@@ -1,4 +1,4 @@
-import { $, $$, alertSlot, banner, clock, count, dayLabel, esc, footer, frameBorders, localDay, money, notice, ordinal, plural, settle, sheet, stepRow, submit, toast, when } from '/shared/core.js'
+import { $, $$, alertSlot, clock, coaster, count, dayLabel, esc, footer, hero, localDay, money, notice, ordinal, plural, sheet, strip, submit, toast, when } from '/shared/core.js'
 import { teamApi } from '/team/api.js'
 import { openCustomer } from '/team/customer.js'
 
@@ -68,7 +68,7 @@ export function mountDashboard(root) {
         'Fréquence de retour',
         buyers.length ? (counted / buyers.length).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—',
         '',
-        buyers.length ? `visites par étudiant venu · ${percent(returning, buyers.length)} % sont revenus` : 'visites par étudiant venu',
+        buyers.length ? `visites par étudiant venu, ${percent(returning, buyers.length)} % sont revenus` : 'visites par étudiant venu',
       ) +
       kpi(
         'Chiffre d’affaires',
@@ -89,8 +89,8 @@ export function mountDashboard(root) {
     const days = Array.from({ length: span }, (_, i) => shiftDay(end, i - span + 1)).map((day) => ({ day, visits: byDay.get(day) || 0 }))
     const peak = days.reduce((best, d) => (d.visits > best.visits ? d : best), days[0])
     const describe = (d) => `${shortDay(d.day)} : ${plural(d.visits, 'visite', 'visites')}`
-    const rest = peak.visits ? 'Meilleur jour · ' + describe(peak) : 'Aucune visite sur cette période.'
-    return `<div class="chart-head"><div><h2 class="frame-title">Visites par jour</h2><p class="frame-note" id="readout" aria-live="polite" data-rest="${esc(rest)}">${esc(rest)}</p></div>
+    const rest = peak.visits ? 'Meilleur jour, ' + describe(peak) : 'Aucune visite sur cette période.'
+    return `<div class="chart-head"><div><h2 class="section-title">Visites par jour</h2><p class="section-note" id="readout" aria-live="polite" data-rest="${esc(rest)}">${esc(rest)}</p></div>
       <div class="chips" role="group" aria-label="Période">${[7, 14, 30].map((n) => `<button type="button" class="chip" data-span="${n}" aria-pressed="${n === span}">${n} jours</button>`).join('')}</div></div>
       <div class="bars${span > 14 || (span > 7 && peak.visits > 99) ? ' bars--dense' : ''}">${days
         .map(
@@ -103,12 +103,9 @@ export function mountDashboard(root) {
 
   const tiers = () =>
     data.tiers
-      .map((tier) =>
-        stepRow(
-          tier.visits,
-          esc(tier.reward),
-          `<p class="step-body">Dès ${plural(tier.visits, 'visite', 'visites')}. ${plural(tier.given, 'remise', 'remises')}${tier.waiting ? ` · ${count(tier.waiting)} à remettre` : ''}.</p>`,
-        ),
+      .map(
+        (tier) =>
+          `<li class="${tier.waiting ? 'is-ready' : ''}"><b>${ordinal(tier.visits)}</b><span>${esc(tier.reward)}<small>${plural(tier.given, 'remise', 'remises')}${tier.waiting ? `, ${count(tier.waiting)} à remettre` : ''}</small></span></li>`,
       )
       .join('')
 
@@ -124,7 +121,7 @@ export function mountDashboard(root) {
         return { ...visit, nth: visit.counted ? nth.get(visit.student) : null }
       })
       .reverse()
-    return `<div class="table-scroll"><table class="table table--stack table--ledger"><thead><tr><th>Quand</th><th>Étudiant</th><th>Visite</th><th>Addition</th></tr></thead><tbody>${numbered
+    return `<div class="table-scroll"><table class="grid grid--stack grid--ledger"><thead><tr><th>Quand</th><th>Étudiant</th><th>Visite</th><th>Addition</th></tr></thead><tbody>${numbered
       .slice(0, 12)
       .map(
         (visit) =>
@@ -154,16 +151,16 @@ export function mountDashboard(root) {
     if (!data.students.length)
       return '<p class="section-note">Personne encore. Affichez l’affiche au comptoir pour lancer les inscriptions.</p>'
     if (!rows.length) return `<div class="form">${notice('Aucun étudiant ne correspond à cette recherche.', { quiet: true })}</div>`
-    return `<div class="table-scroll"><table class="table table--stack"><thead><tr><th>Étudiant</th><th>Téléphone</th><th>Visites</th><th>Total</th><th>Dernier passage</th><th>Récompense</th></tr></thead><tbody>${rows
+    return `<div class="table-scroll"><table class="grid grid--stack"><thead><tr><th>Étudiant</th><th>Téléphone</th><th>Visites</th><th>Total</th><th>Dernier passage</th><th>Récompense</th></tr></thead><tbody>${rows
       .slice(0, shown)
       .map(
         (s) =>
           `<tr><td><button type="button" class="cell-link" data-customer="${s.id}">${esc(s.name)}</button></td>
            <td class="nowrap stack-hide">${esc(s.phone) || '—'}</td>
            <td class="end nowrap">${count(s.visits)}<span class="stack-only"> ${s.visits > 1 ? 'visites' : 'visite'}</span></td>
-           <td class="nowrap stack-full">${money(s.total)}${s.latest ? '<span class="stack-only"> · ' + when(s.latest) + '</span>' : ''}</td>
+           <td class="nowrap stack-full">${money(s.total)}${s.latest ? '<span class="stack-only">, ' + when(s.latest) + '</span>' : ''}</td>
            <td class="nowrap stack-hide">${s.latest ? when(s.latest) : '—'}</td>
-           <td class="stack-full">${s.ready.length ? s.ready.map((r) => `<span class="tag is-solid">${esc(r)}</span>`).join(' ') : s.visits ? `<span class="row-sub">dans ${plural(s.next, 'visite', 'visites')}</span>` : '<span class="row-sub">pas encore venu</span>'}</td></tr>`,
+           <td class="stack-full">${s.ready.length ? s.ready.map((r) => `<span class="tag">${esc(r)}</span>`).join(' ') : s.visits ? `<span class="row-sub">dans ${plural(s.next, 'visite', 'visites')}</span>` : '<span class="row-sub">pas encore venu</span>'}</td></tr>`,
       )
       .join('')}</tbody></table></div>
       <p class="section-note num">${rows.length > shown ? `${count(shown)} sur ${count(rows.length)} affichés.` : plural(rows.length, 'étudiant', 'étudiants') + '.'}</p>
@@ -183,49 +180,44 @@ export function mountDashboard(root) {
           <input id="campaignName" name="name" maxlength="40" placeholder="Vacances de printemps" required />
         </label>
         ${alertSlot}
-        <div><button type="submit" class="ticket is-inverted"><span class="ticket-heading">Ouvrir la campagne</span></button></div>
+        <button type="submit" class="btn btn--auto">Ouvrir la campagne</button>
       </form>`
   }
 
   function paint() {
     $('#kpis', root).innerHTML = numbers()
-    $('#chart', root).innerHTML = frameBorders + chart()
+    $('#chart', root).innerHTML = chart()
     $('#tiers', root).innerHTML = tiers()
     $('#ledger', root).innerHTML = ledger()
     $('#students', root).innerHTML = students()
     $('#stamp', root).textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    settle(root)
   }
 
   function layout() {
     const c = data.campaign
     const suffix = campaign ? '?campagne=' + campaign : ''
-    root.innerHTML = `<section class="hero" aria-label="Chiffres">
-        ${banner('TABLEAU DE BORD', 'banner-hero')}
-        <div class="hero-inner">
-          <h1 class="hero-title reveal-mask"><span class="reveal-line">ISC</span></h1>
-          <p class="hero-pass-name reveal-mask"><span class="reveal-line">${esc(c.name)} en chiffres</span></p>
-          <p class="hero-student reveal-mask" style="max-width:none"><span class="reveal-line">${c.closed ? 'Campagne terminée le ' + dayLabel(c.closed) : 'En cours depuis le ' + dayLabel(c.started)} · <span id="stamp"></span></span></p>
-          ${
-            data.campaigns.length > 1
-              ? `<label class="field" style="max-width:320px;margin-top:24px" for="campaignPick">Campagne affichée<select id="campaignPick">${data.campaigns.map((row) => `<option value="${row.id}"${row.id === c.id ? ' selected' : ''}>${esc(row.name)}${row.closed ? '' : ' (en cours)'}</option>`).join('')}</select></label>`
-              : ''
-          }
-          ${data.volatile ? `<div class="form" style="margin-top:24px">${notice('Les données ne sont pas sur un disque persistant : elles seront perdues au prochain déploiement. À corriger chez l’hébergeur avant d’ouvrir aux étudiants.')}</div>` : ''}
-          ${data.configured ? '' : `<div class="form" style="margin-top:24px">${notice('Les noms des cafés, les récompenses et la carte sont encore des exemples. Remplacez-les avant d’imprimer l’affiche. <a href="#reglages" style="border-bottom:1px solid">Ouvrir les réglages</a>')}</div>`}
-          <div class="kpi-grid" id="kpis"></div>
-        </div>
+    root.innerHTML = `${hero(
+      esc(c.name) + ' en chiffres',
+      `${c.closed ? 'Campagne terminée le ' + dayLabel(c.closed) : 'En cours depuis le ' + dayLabel(c.started)}. <span id="stamp"></span>`,
+      data.campaigns.length > 1
+        ? `<label class="field" style="max-width:340px" for="campaignPick">Campagne affichée<select id="campaignPick">${data.campaigns.map((row) => `<option value="${row.id}"${row.id === c.id ? ' selected' : ''}>${esc(row.name)}${row.closed ? '' : ' (en cours)'}</option>`).join('')}</select></label>`
+        : '',
+    )}
+      ${strip}
+      <section class="section" aria-label="Chiffres">
+        ${data.volatile ? `<div style="margin-bottom:20px">${notice('Les données ne sont pas sur un disque persistant : elles seront perdues au prochain déploiement. À corriger chez l’hébergeur avant d’ouvrir aux étudiants.')}</div>` : ''}
+        ${data.configured ? '' : `<div style="margin-bottom:20px">${notice('Les noms des cafés, les récompenses et la carte sont encore des exemples. Remplacez-les avant d’imprimer l’affiche. <a href="#reglages">Ouvrir les réglages</a>')}</div>`}
+        <div class="kpi-grid" id="kpis"></div>
       </section>
-      <section class="slab slab--banners" aria-label="Visites et récompenses">
-        ${banner('HOLIDAY PASS', 'banner-slab-top')}
+      <section class="section" aria-label="Visites et récompenses">
         <div class="dash-grid">
-          <div class="frame frame--left" id="chart"></div>
+          <div id="chart"></div>
           <div>
-            <div class="slab-intro"><h2 class="frame-title">Récompenses</h2><p class="frame-note">Une carte compte ${plural(data.tiers.at(-1)?.visits ?? 0, 'visite', 'visites')}, puis une nouvelle commence.</p></div>
-            <div class="steps-list" id="tiers"></div>
+            <h2 class="section-title">Récompenses</h2>
+            <p class="section-note">Une carte compte ${plural(data.tiers.at(-1)?.visits ?? 0, 'visite', 'visites')}, puis une nouvelle commence.</p>
+            <ol class="steps" id="tiers"></ol>
           </div>
         </div>
-        ${banner('HOLIDAY PASS', 'banner-slab-bottom')}
       </section>
       <section class="section" aria-label="Derniers passages">
         <div class="section-head"><h2 class="section-title">Derniers passages</h2><div class="section-actions"><a class="link" href="/api/team/admin/export/paiements.csv${suffix}" download><span>Exporter les paiements</span></a></div></div>
@@ -253,7 +245,7 @@ export function mountDashboard(root) {
         <h2 class="section-title">La campagne</h2>
         ${campaignBlock()}
       </section>
-      ${footer(data.cafe.name, '<a href="#reglages"><span class="underline-link">Réglages</span></a><a href="#scanner"><span class="underline-link">Scanner</span></a>')}`
+      ${footer(data.cafe.name, '<a href="#reglages">Réglages</a><a href="#scanner">Scanner</a>')}`
     paint()
     $('#search', root).oninput = (event) => {
       query = event.target.value
@@ -289,7 +281,7 @@ export function mountDashboard(root) {
     } catch (error) {
       if (!alive || run !== request) return
       if (!data)
-        root.innerHTML = `<section class="section"><h1 class="section-title">Tableau de bord</h1><div class="form">${notice(esc(error.message))}<div><button type="button" class="ticket is-inverted" id="again"><span class="ticket-heading">Réessayer</span></button></div></div></section>`
+        root.innerHTML = `<section class="section"><h1 class="section-title">Tableau de bord</h1><div class="form">${notice(esc(error.message))}<button type="button" class="btn btn--auto" id="again">Réessayer</button></div></section>`
       else $('#stamp', root).textContent = 'Connexion perdue, nouvel essai en cours'
       if ($('#again', root)) $('#again', root).onclick = () => load()
     }
@@ -301,15 +293,16 @@ export function mountDashboard(root) {
       const { qr, url } = await teamApi('team/admin/signup-sign', { origin: location.origin })
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
       const dialog = sheet(
-        `<article class="poster">${banner('HOLIDAY PASS', '')}<div class="poster-inner">
-          <h2 class="hero-title">ISC</h2>
-          <p class="hero-pass-name">${esc(data.campaign.name)}</p>
-          <p class="hero-student">Pendant les vacances, rendez-vous ici : ${esc(data.cafe.name)}${data.cafe.address ? ', ' + esc(data.cafe.address) : ''}. Votre pass fidélité, sans appli à télécharger.</p>
-          <div class="poster-qr"><img src="${qr}" alt="QR code d’inscription" /><div class="ticket is-inverted" style="width:150px"><span class="ticket-heading">Scannez,<br />c’est créé</span><span class="ticket-note">en 20 secondes</span></div></div>
-          <ul class="poster-tiers">${data.tiers.map((tier) => `<li><b>${plural(tier.visits, 'visite', 'visites')}</b><span>${esc(tier.reward)}</span></li>`).join('')}</ul>
-          <p class="poster-url">${esc(url)}</p>
-        </div></article>
-        <div class="form no-print">${local ? notice('Cette adresse est locale : le QR code ne marchera pas sur le téléphone des étudiants. Ouvrez le tableau de bord depuis l’adresse publique du site avant d’imprimer.') : ''}<div><button type="button" class="ticket is-inverted" id="print"><span class="ticket-heading">Imprimer</span></button></div></div>`,
+        `<article class="poster">
+          <div class="poster-head"><p>${esc(data.cafe.name)}</p><h2>${esc(data.campaign.name)}</h2></div>
+          <div class="table">${coaster(`<img src="${qr}" alt="QR code d’inscription" />`, [data.cafe.name, 'Scannez pour créer votre pass'])}</div>
+          <div class="poster-body">
+            <p>Scannez, votre pass est créé en 20 secondes. Sans appli à télécharger.</p>
+            <p style="margin-top:8px">Pendant les vacances, rendez-vous ici : ${esc(data.cafe.name)}${data.cafe.address ? ', ' + esc(data.cafe.address) : ''}.</p>
+            <ol class="steps">${data.tiers.map((tier) => `<li><b>${plural(tier.visits, 'visite', 'visites')}</b><span>${esc(tier.reward)}</span></li>`).join('')}</ol>
+            <p class="poster-url">${esc(url)}</p>
+          </div></article>
+        <div class="form no-print">${local ? notice('Cette adresse est locale : le QR code ne marchera pas sur le téléphone des étudiants. Ouvrez le tableau de bord depuis l’adresse publique du site avant d’imprimer.') : ''}<button type="button" class="btn" id="print">Imprimer</button></div>`,
         { label: 'Affiche' },
       )
       $('#print', dialog).onclick = () => window.print()
@@ -322,7 +315,7 @@ export function mountDashboard(root) {
     const dialog = sheet(
       `<h2 class="section-title">Terminer « ${esc(data.campaign.name)} » ?</h2>
        <p class="section-note">Plus d’inscriptions ni de visites à partir de maintenant. Les étudiants gardent leur pass et peuvent encore retirer leurs récompenses. Vous pourrez ouvrir une nouvelle campagne ensuite.</p>
-       <form class="form" id="confirmClose">${alertSlot}<div><button type="submit" class="ticket is-inverted"><span class="ticket-heading">Terminer la campagne</span></button></div><button type="button" class="link" data-close><span>Pas maintenant</span></button></form>`,
+       <form class="form" id="confirmClose">${alertSlot}<button type="submit" class="btn btn--ink">Terminer la campagne</button><button type="button" class="link" data-close><span>Pas maintenant</span></button></form>`,
       { label: 'Terminer la campagne' },
     )
     submit($('#confirmClose', dialog), async () => {
@@ -340,7 +333,7 @@ export function mountDashboard(root) {
     const spanChip = target.closest('[data-span]')
     if (spanChip) {
       span = Number(spanChip.dataset.span)
-      $('#chart', root).innerHTML = frameBorders + chart()
+      $('#chart', root).innerHTML = chart()
       return
     }
     const filterChip = target.closest('[data-filter]')

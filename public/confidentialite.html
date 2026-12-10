@@ -3,64 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f8f6f1" />
-    <title>Confidentialité · ISC Holiday Pass</title>
+    <meta name="theme-color" content="#1e4d3f" />
+    <title>Confidentialité, ISC Holiday Pass</title>
     <link rel="icon" href="/icon.svg" />
+    <link rel="preload" href="/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/student/privacy.js"></script>
   </head>
   <body>
     <div class="phone">
-      <header class="site-header">
-        <a class="menu-btn" href="/"><span class="menu-label">Retour</span></a>
-        <span class="header-role">Confidentialité</span>
+      <header class="topbar">
+        <span class="topbar-title">Confidentialité</span>
+        <a class="topbar-link" href="/">Retour</a>
       </header>
       <main>
-        <section class="hero">
-          <div class="banner-wrap" aria-hidden="true"><span class="banner-text banner-hero">HOLIDAY PASS</span></div>
-          <div class="hero-inner">
-            <h1 class="hero-title">Vos données</h1>
-            <p class="hero-student">Le pass garde le strict nécessaire pour compter vos visites. Voici quoi, pourquoi, et comment tout effacer.</p>
-          </div>
-        </section>
-        <section class="slab slab--tight">
-          <div class="steps-list">
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">1</span>
-              <h2 class="step-title">Ce que nous gardons</h2>
-              <p class="step-body">Votre prénom. Votre numéro de téléphone, seulement si vous l’indiquez. La date de vos passages et le montant de vos additions.</p>
-            </article>
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">2</span>
-              <h2 class="step-title">À quoi ça sert</h2>
-              <p class="step-body">Compter vos visites, vous remettre vos récompenses et retrouver votre pass si vous changez de téléphone. Le gérant suit aussi des totaux : visites et chiffre d’affaires de la campagne.</p>
-            </article>
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">3</span>
-              <h2 class="step-title">Ce que nous ne faisons pas</h2>
-              <p class="step-body">Pas de publicité, pas de SMS. Rien n’est vendu ni transmis à qui que ce soit.</p>
-            </article>
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">4</span>
-              <h2 class="step-title">Qui y a accès</h2>
-              <p class="step-body">L’équipe du café. Au comptoir, elle voit votre prénom et la fin de votre numéro. Seul le gérant voit le numéro entier.</p>
-            </article>
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">5</span>
-              <h2 class="step-title">Sur votre téléphone</h2>
-              <p class="step-body">Un seul cookie, pour garder votre pass ouvert sur cet appareil. Aucun traceur, aucune mesure d’audience.</p>
-            </article>
-            <article class="step-row is-visible">
-              <span class="step-rule"></span><span class="step-disc">6</span>
-              <h2 class="step-title">Tout effacer</h2>
-              <p class="step-body">Vos données sont gardées le temps du programme de fidélité. Pour les consulter, les corriger ou supprimer votre pass, <span id="contact">demandez au comptoir</span>.</p>
-            </article>
-          </div>
+        <div class="hero">
+          <h1>Vos données</h1>
+          <p class="hero-lead">Le pass garde le strict nécessaire pour compter vos visites. Voici quoi, pourquoi, et comment tout effacer.</p>
+        </div>
+        <div class="strip" aria-hidden="true"></div>
+        <section class="section" style="padding-top:0">
+          <h2 class="section-title" style="margin-top:28px">Ce que nous gardons</h2>
+          <p class="section-note">Votre prénom. Votre numéro de téléphone, seulement si vous l’indiquez. La date de vos passages et le montant de vos additions.</p>
+          <h2 class="section-title" style="margin-top:28px">À quoi ça sert</h2>
+          <p class="section-note">Compter vos visites, vous remettre vos récompenses et retrouver votre pass si vous changez de téléphone. Le gérant suit aussi des totaux : visites et chiffre d’affaires de la campagne.</p>
+          <h2 class="section-title" style="margin-top:28px">Ce que nous ne faisons pas</h2>
+          <p class="section-note">Pas de publicité, pas de SMS. Rien n’est vendu ni transmis à qui que ce soit.</p>
+          <h2 class="section-title" style="margin-top:28px">Qui y a accès</h2>
+          <p class="section-note">L’équipe du café. Au comptoir, elle voit votre prénom et la fin de votre numéro. Seul le gérant voit le numéro entier.</p>
+          <h2 class="section-title" style="margin-top:28px">Sur votre téléphone</h2>
+          <p class="section-note">Un seul cookie, pour garder votre pass ouvert sur cet appareil. Aucun traceur, aucune mesure d’audience.</p>
+          <h2 class="section-title" style="margin-top:28px">Tout effacer</h2>
+          <p class="section-note">Vos données sont gardées le temps du programme de fidélité. Pour les consulter, les corriger ou supprimer votre pass, <span id="contact">demandez au comptoir</span>.</p>
         </section>
       </main>
-      <footer class="site-footer is-visible">
-        <div class="banner-wrap" aria-hidden="true"><span class="banner-text banner-footer">HOLIDAY PASS</span></div>
-        <div class="footer-legal-row"><p>Responsable des données : <span id="owner">le café</span></p></div>
+      <footer class="site-footer">
+        <p>Responsable des données : <span id="owner">le café</span></p>
       </footer>
     </div>
   </body>

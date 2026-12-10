@@ -1,4 +1,4 @@
-import { $, api, esc, header, loading, notice, openMenu, settle, sheet, toast, footer, banner } from '/shared/core.js'
+import { $, api, esc, header, hero, loading, notice, openMenu, sheet, strip, toast, footer } from '/shared/core.js'
 import { home, wireHome, recover, wireRecover } from '/student/home.js'
 import { pass, wirePass, announce } from '/student/pass.js'
 
@@ -30,7 +30,6 @@ const fetchPass = () => api('me', undefined, legacyHeaders())
 
 function show(html) {
   app.innerHTML = html
-  settle(app)
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('is-live')))
 }
 
@@ -48,7 +47,7 @@ async function render({ fresh = false } = {}) {
     const before = current
     current = next
     const scroll = window.scrollY
-    show(header('Étudiant') + pass(next))
+    show(header(next.cafe.name) + pass(next))
     wirePass(next, { forget })
     if (before) {
       window.scrollTo(0, scroll)
@@ -79,11 +78,11 @@ async function renderWelcome() {
     const info = await api('public')
     if (run !== token) return
     if (location.hash === '#retrouver') {
-      show(header('Étudiant') + recover(info))
+      show(header(info.cafe.name) + recover(info))
       wireRecover({ onDone: () => render({ fresh: true }), code: params.get('code'), replaces: info.hasPass })
       params.delete('code')
     } else {
-      show(header('Étudiant') + home(info))
+      show(header(info.cafe.name) + home(info))
       wireHome(info, {
         invite: params.get('invitation'),
         source: params.get('origine'),
@@ -97,9 +96,9 @@ async function renderWelcome() {
 
 function showError(error) {
   show(
-    header('Étudiant') +
-      `<main><section class="hero">${banner('HOLIDAY PASS', 'banner-hero')}<div class="hero-inner"><h1 class="hero-title">Oups</h1><div class="form">${notice(esc(error.message))}<div class="ticket-group"><button type="button" class="ticket is-inverted" id="again"><span class="ticket-heading">Réessayer</span></button></div></div></div></section></main>` +
-      footer('ISC Holiday Pass', '<a href="/confidentialite"><span class="underline-link">Confidentialité</span></a>'),
+    header('Holiday Pass') +
+      `<main>${hero('Oups')}${strip}<section class="section">${notice(esc(error.message))}<button type="button" class="btn" id="again">Réessayer</button></section></main>` +
+      footer('ISC Holiday Pass', '<a href="/confidentialite">Confidentialité</a>'),
   )
   $('#again').onclick = () => render({ fresh: true })
 }
@@ -122,7 +121,7 @@ async function watch() {
 
 function forget() {
   const dialog = sheet(
-    `<h2 class="section-title">Retirer le pass de cet appareil ?</h2><p class="section-note">Vos visites et vos récompenses restent enregistrées. Pour retrouver le pass ici ou ailleurs, demandez un code au comptoir.</p><div class="ticket-group"><button type="button" class="ticket is-inverted" id="confirmForget"><span class="ticket-heading">Retirer le pass</span><span class="ticket-note">de cet appareil seulement</span></button></div><button type="button" class="link" data-close><span>Garder mon pass</span></button>`,
+    `<h2 class="section-title">Retirer le pass de cet appareil ?</h2><p class="section-note">Vos visites et vos récompenses restent enregistrées. Pour retrouver le pass ici ou ailleurs, demandez un code au comptoir.</p><div class="form"><button type="button" class="btn btn--ink" id="confirmForget">Retirer le pass<small>de cet appareil seulement</small></button></div><button type="button" class="link" data-close><span>Garder mon pass</span></button>`,
     { label: 'Retirer le pass' },
   )
   $('#confirmForget', dialog).onclick = async () => {
@@ -146,6 +145,7 @@ document.addEventListener('click', (event) => {
       [
         { href: '#app', label: 'Mon pass' },
         { href: '#carte', label: 'Ma carte' },
+        { href: '#recompenses', label: 'Les récompenses' },
         { href: '#cafe', label: 'Le café' },
         { href: '#passages', label: 'Mes passages' },
         { href: '#inviter', label: 'Inviter un ami' },

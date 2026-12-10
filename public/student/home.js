@@ -1,39 +1,24 @@
-import { $, alertSlot, api, banner, esc, footer, frame, mapLink, notice, ordinal, pixel, stepRow, submit } from '/shared/core.js'
+import { $, alertSlot, api, cardRewards, esc, footer, hero, mapLink, notice, ordinal, rings, strip, submit } from '/shared/core.js'
 
 const legal = (info) =>
-  footer(
-    info.cafe.name,
-    '<a href="/confidentialite"><span class="underline-link">Confidentialité</span></a><a href="#retrouver"><span class="underline-link">J’ai déjà un pass</span></a>',
-  )
+  footer(info.cafe.name, '<a href="/confidentialite">Confidentialité</a><a href="#retrouver">J’ai déjà un pass</a>')
 
-export function cafeFrame(cafe, variant = '', lead = '') {
+export function cafeBlock(cafe, lead = '') {
   const link = mapLink(cafe)
-  return frame(
-    pixel('pin', { unit: 5 }) +
-      (lead ? `<p class="frame-note">${lead}</p>` : '') +
-      `<h2 class="frame-title frame-title--big">${esc(cafe.name)}</h2>` +
-      `<p class="frame-note">${cafe.address ? esc(cafe.address) : 'Demandez l’adresse au comptoir.'}</p>` +
-      (link
-        ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener"><span>Voir l’itinéraire</span></a>`
-        : ''),
-    variant,
-  )
+  return `<section class="section" id="cafe" aria-label="Le café">
+    ${lead ? `<p class="count">${lead}</p>` : ''}
+    <h2 class="section-title">${esc(cafe.name)}</h2>
+    <p class="section-note">${cafe.address ? esc(cafe.address) : 'Demandez l’adresse au comptoir.'}</p>
+    ${link ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener"><span>Voir l’itinéraire</span></a>` : ''}
+  </section>`
 }
 
 export const tierRows = (tiers) =>
-  tiers
-    .map((tier) =>
-      stepRow(tier.visits, esc(tier.reward), `<p class="step-body">À votre ${ordinal(tier.visits)} visite.</p>`),
-    )
-    .join('') +
-  stepRow(
-    '+',
-    'Et ça repart',
-    '<p class="step-body">Carte pleine ? La visite suivante en ouvre une nouvelle.</p>',
-  )
+  tiers.map((tier) => `<li><b>${ordinal(tier.visits)}</b><span>${esc(tier.reward)}<small>À votre ${ordinal(tier.visits)} visite.</small></span></li>`).join('')
 
 export function home(info) {
   const closed = info.campaign.closed
+  const size = info.tiers.at(-1)?.visits ?? 0
   const form = closed
     ? `<div class="form">${notice('Les inscriptions sont closes pour le moment. Si vous avez déjà un pass, il reste valable.', { quiet: true })}<a class="link" href="#retrouver"><span>Retrouver mon pass</span></a></div>`
     : `<form class="form" id="formulaire" novalidate>
@@ -49,36 +34,24 @@ export function home(info) {
           <span>J’accepte que ces informations servent à mon pass fidélité. <a href="/confidentialite">En savoir plus</a></span>
         </label>
         ${alertSlot}
-        <div class="ticket-group">
-          <button type="submit" class="ticket ticket--hero is-inverted">
-            <span class="ticket-heading">Créer<br />mon pass</span>
-            <span class="ticket-note">en 20 secondes</span>
-          </button>
-        </div>
+        <button type="submit" class="btn">Créer mon pass<small>en 20 secondes</small></button>
         <a class="link" href="#retrouver"><span>J’ai déjà un pass</span></a>
       </form>`
   return `<main>
-    <section class="hero" aria-label="Inscription">
-      ${banner('HOLIDAY PASS', 'banner-hero')}
-      <div class="hero-inner">
-        <h1 class="hero-title reveal-mask"><span class="reveal-line">ISC</span></h1>
-        <p class="hero-pass-name reveal-mask"><span class="reveal-line">${esc(info.campaign.name)}</span></p>
-        <p class="hero-student reveal-mask"><span class="reveal-line">Votre pass fidélité des vacances. Sans appli à télécharger.</span></p>
-        ${form}
-      </div>
+    ${hero(esc(info.campaign.name), 'Votre pass fidélité des vacances. Sans appli à télécharger.')}
+    <div class="table table--short" aria-hidden="true"></div>
+    <section class="section" aria-label="Inscription">
+      <h2 class="section-title">Créer mon pass</h2>
+      ${form}
     </section>
-    <section class="slab slab--banners" id="recompenses" aria-label="Le café et les récompenses">
-      <div class="guide-line guide-line--left" aria-hidden="true"></div>
-      <div class="guide-line guide-line--right" aria-hidden="true"></div>
-      ${banner('HOLIDAY PASS', 'banner-slab-top')}
-      ${cafeFrame(info.cafe, '', 'Pendant les vacances, ça se passe ici')}
-      <div class="slab-intro">
-        <h2 class="frame-title">Vos récompenses</h2>
-        <p class="frame-note">Montrez votre pass à chaque passage. ${info.campaign.dailyLimit === 1 ? 'Une visite comptée' : info.campaign.dailyLimit + ' visites comptées au plus'} par jour.</p>
-      </div>
-      <div class="steps-list">${tierRows(info.tiers)}</div>
-      ${banner('HOLIDAY PASS', 'banner-slab-bottom')}
+    <section class="section" id="recompenses" aria-label="Les récompenses">
+      <h2 class="section-title">Votre carte</h2>
+      <p class="section-note">Montrez votre pass à chaque passage : chaque visite laisse un rond sur la carte. ${info.campaign.dailyLimit === 1 ? 'Une visite comptée' : info.campaign.dailyLimit + ' visites comptées au plus'} par jour.</p>
+      ${size ? rings({ size, done: 0, rewards: cardRewards(info.tiers) }) : ''}
+      <ol class="steps">${tierRows(info.tiers)}</ol>
+      <p class="section-note">Carte pleine ? La visite suivante en ouvre une nouvelle.</p>
     </section>
+    ${cafeBlock(info.cafe, 'Pendant les vacances, ça se passe ici')}
   </main>${legal(info)}`
 }
 
@@ -107,35 +80,27 @@ export function wireHome(info, { invite, source, onDone }) {
 
 export function recover(info) {
   return `<main>
-    <section class="hero" aria-label="Retrouver mon pass">
-      ${banner('HOLIDAY PASS', 'banner-hero')}
-      <div class="hero-inner">
-        <h1 class="hero-title reveal-mask"><span class="reveal-line">ISC</span></h1>
-        <p class="hero-pass-name reveal-mask"><span class="reveal-line">Retrouver mon pass</span></p>
-        <p class="hero-student reveal-mask"><span class="reveal-line">Nouveau téléphone ou pass disparu ? L’équipe vous donne un code au comptoir.</span></p>
-        <form class="form" id="recuperation" novalidate>
-          <label class="field field--code" for="code">Code à 6 chiffres
-            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="000000" required />
-          </label>
-          ${alertSlot}
-          <div class="ticket-group">
-            <button type="submit" class="ticket is-inverted">
-              <span class="ticket-heading">Retrouver<br />mon pass</span>
-            </button>
-          </div>
-          <a class="link" href="#formulaire"><span>Je n’ai pas encore de pass</span></a>
-        </form>
-      </div>
+    ${hero('Retrouver mon pass', 'Nouveau téléphone ou pass disparu ? L’équipe vous donne un code au comptoir.')}
+    ${strip}
+    <section class="section" aria-label="Saisir le code">
+      <form class="form" id="recuperation" style="margin-top:0" novalidate>
+        <label class="field field--code" for="code">Code à 6 chiffres
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="000000" required />
+        </label>
+        ${alertSlot}
+        <button type="submit" class="btn">Retrouver mon pass</button>
+        <a class="link" href="#formulaire"><span>Je n’ai pas encore de pass</span></a>
+      </form>
     </section>
-    <section class="slab slab--tight" aria-label="Comment obtenir un code">
-      <div class="slab-intro"><h2 class="frame-title">Comment obtenir le code</h2></div>
-      <div class="steps-list">
-        ${stepRow(1, 'Passez au comptoir', `<p class="step-body">${esc(info.cafe.name)}${info.cafe.address ? ', ' + esc(info.cafe.address) : ''}.</p>`)}
-        ${stepRow(2, 'Donnez votre prénom', '<p class="step-body">Ou le numéro de téléphone indiqué à l’inscription.</p>')}
-        ${stepRow(3, 'Saisissez le code', '<p class="step-body">Il est valable dix minutes. Vous pouvez aussi scanner le QR code que l’équipe vous montre.</p>')}
-      </div>
+    <section class="section" aria-label="Comment obtenir un code">
+      <h2 class="section-title">Comment obtenir le code</h2>
+      <ol class="steps">
+        <li><b>1</b><span>Passez au comptoir<small>${esc(info.cafe.name)}${info.cafe.address ? ', ' + esc(info.cafe.address) : ''}.</small></span></li>
+        <li><b>2</b><span>Donnez votre prénom<small>Ou le numéro de téléphone indiqué à l’inscription.</small></span></li>
+        <li><b>3</b><span>Saisissez le code<small>Il est valable dix minutes. Vous pouvez aussi scanner le QR code que l’équipe vous montre.</small></span></li>
+      </ol>
     </section>
-  </main>${footer(info.cafe.name, '<a href="/confidentialite"><span class="underline-link">Confidentialité</span></a>')}`
+  </main>${footer(info.cafe.name, '<a href="/confidentialite">Confidentialité</a>')}`
 }
 
 export function wireRecover({ onDone, code, replaces }) {

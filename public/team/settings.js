@@ -1,4 +1,4 @@
-import { $, $$, banner, esc, footer, notice, toast } from '/shared/core.js'
+import { $, $$, esc, footer, hero, notice, strip, toast } from '/shared/core.js'
 import { teamApi } from '/team/api.js'
 
 const tierLine = (tier = { visits: '', reward: '' }) =>
@@ -23,13 +23,10 @@ export function mountSettings(root) {
   let dirty = false
 
   function layout(s) {
-    root.innerHTML = `<section class="hero" aria-label="Réglages">
-        ${banner('RÉGLAGES', 'banner-hero')}
-        <div class="hero-inner">
-          <h1 class="hero-title reveal-mask"><span class="reveal-line">ISC</span></h1>
-          <p class="hero-pass-name reveal-mask"><span class="reveal-line">Vos cafés, vos règles</span></p>
-          <p class="hero-student reveal-mask" style="max-width:60ch"><span class="reveal-line">Tout ce que voient les étudiants et l’équipe se règle ici. Les changements s’appliquent dès l’enregistrement, sur tous les téléphones.</span></p>
-          ${s.configured ? '' : `<div class="form" style="max-width:760px">${notice('Ces valeurs sont des exemples. Remplacez-les par les vôtres, puis enregistrez.')}</div>`}
+    root.innerHTML = `${hero('Vos cafés, vos règles', 'Tout ce que voient les étudiants et l’équipe se règle ici. Les changements s’appliquent dès l’enregistrement, sur tous les téléphones.')}
+      ${strip}
+      <section class="section" aria-label="Réglages">
+          ${s.configured ? '' : `<div style="max-width:760px;margin-bottom:28px">${notice('Ces valeurs sont des exemples. Remplacez-les par les vôtres, puis enregistrez.')}</div>`}
           <form class="settings" id="settings" novalidate>
             <fieldset>
               <legend>La campagne</legend>
@@ -57,7 +54,7 @@ export function mountSettings(root) {
             <fieldset>
               <legend>Les règles</legend>
               <div class="grid-2">
-                <label class="field">Visites comptées par jour et par étudiant<input name="dailyLimit" type="number" inputmode="numeric" min="1" max="10" value="${s.campaign.dailyLimit}" required /><span class="field-hint">Au-delà, l’addition est enregistrée sans tampon.</span></label>
+                <label class="field">Visites comptées par jour et par étudiant<input name="dailyLimit" type="number" inputmode="numeric" min="1" max="10" value="${s.campaign.dailyLimit}" required /><span class="field-hint">Au-delà, l’addition est enregistrée sans nouveau rond sur la carte.</span></label>
                 <label class="field">Addition minimum pour une visite (DT)<input name="minAmount" inputmode="decimal" value="${String(s.campaign.minAmount / 1000).replace('.', ',')}" required /></label>
               </div>
             </fieldset>
@@ -72,13 +69,12 @@ export function mountSettings(root) {
               <p class="legend-note">Le code du service et celui du gérant se changent chez l’hébergeur, dans les variables STAFF_KEY et ADMIN_KEY. Changez-les si une personne quitte l’équipe : tous ceux qui utilisaient l’ancien code sont déconnectés.</p>
             </fieldset>
             <div class="save-bar">
-              <button type="submit" class="ticket is-inverted"><span class="ticket-heading">Enregistrer</span></button>
+              <button type="submit" class="btn btn--auto">Enregistrer</button>
               <div class="save-status" role="alert" id="saveStatus"></div>
             </div>
           </form>
-        </div>
       </section>
-      ${footer(s.cafe.name, '<a href="#tableau"><span class="underline-link">Tableau de bord</span></a><a href="#scanner"><span class="underline-link">Scanner</span></a>')}`
+      ${footer(s.cafe.name, '<a href="#tableau">Tableau de bord</a><a href="#scanner">Scanner</a>')}`
     const form = $('#settings', root)
     const status = $('#saveStatus', root)
     form.addEventListener('input', () => {

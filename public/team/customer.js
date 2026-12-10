@@ -13,7 +13,7 @@ export async function openCustomer(id, { onChange }) {
   const favourite = [...p.history.flatMap((visit) => visit.items).reduce((tally, item) => tally.set(item.name, (tally.get(item.name) || 0) + item.qty), new Map())].sort((a, b) => b[1] - a[1])[0]
   const dialog = sheet(
     `<h2 class="section-title">${esc(p.name)}</h2>
-     <p class="section-note">Pass ISC-${esc(p.id)} · inscrit le ${dayLabel(p.created)}${p.source === 'isc' ? ' via l’affiche ISC' : ''}${p.phone ? ' · <span class="nowrap">' + esc(p.phone) + '</span>' : ''}</p>
+     <p class="section-note">Pass ISC-${esc(p.id)}, inscrit le ${dayLabel(p.created)}${p.source === 'isc' ? ' via l’affiche ISC' : ''}${p.phone ? ', <span class="nowrap">' + esc(p.phone) + '</span>' : ''}</p>
      <ul class="rows">
        <li class="row"><span class="row-main">Visites comptées</span><span class="row-end">${p.visits}</span></li>
        <li class="row"><span class="row-main">Total dépensé</span><span class="row-end">${money(p.total)}</span></li>
@@ -27,12 +27,12 @@ export async function openCustomer(id, { onChange }) {
          <textarea id="noteText" name="note" maxlength="400">${esc(p.note)}</textarea>
        </label>
        ${alertSlot}
-       <div><button type="submit" class="ticket is-inverted"><span class="ticket-heading">Enregistrer la note</span></button></div>
+       <button type="submit" class="btn">Enregistrer la note</button>
      </form>
-     <h3 class="section-title" style="margin-top:40px;font-size:20px;line-height:24px;letter-spacing:-0.5px">Passages de cette campagne</h3>
+     <h3>Passages de cette campagne</h3>
      ${
        p.history.length
-         ? `<ul class="rows" style="margin-top:16px">${p.history.map((visit) => `<li class="row"><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ' · visite du jour déjà comptée'}</span></span><span class="row-end">${money(visit.amount)}</span></li>`).join('')}</ul>`
+         ? `<ul class="rows">${p.history.map((visit) => `<li class="row"><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ', visite du jour déjà comptée'}</span></span><span class="row-end">${money(visit.amount)}</span></li>`).join('')}</ul>`
          : '<p class="section-note">Pas encore de passage.</p>'
      }
      <div class="form" id="eraseZone"><button type="button" class="link" id="erase"><span>Supprimer ce pass et ses données personnelles</span></button></div>`,
@@ -45,7 +45,7 @@ export async function openCustomer(id, { onChange }) {
   })
   $('#erase', dialog).onclick = () => {
     $('#eraseZone', dialog).innerHTML = `${notice(`Supprimer le pass de ${esc(p.name)} ? Son prénom, son numéro et sa note disparaissent pour de bon. Ses ${plural(p.history.length, 'addition reste', 'additions restent')} dans vos totaux.`)}
-      <div><button type="button" class="ticket is-inverted" id="confirmErase"><span class="ticket-heading">Supprimer pour de bon</span></button></div>
+      <button type="button" class="btn btn--ink" id="confirmErase">Supprimer pour de bon</button>
       <button type="button" class="link" data-close><span>Garder ce pass</span></button>`
     $('#confirmErase', dialog).onclick = async (event) => {
       event.currentTarget.disabled = true

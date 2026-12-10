@@ -27,7 +27,7 @@ Le serveur de démonstration écoute sur http://127.0.0.1:3100 avec une base tem
 
 ## Les règles
 
-- **Une visite comptée par étudiant et par jour.** Une seconde addition le même jour est enregistrée dans le chiffre d’affaires, sans nouveau tampon. Le jour est celui du café (`CAFE_TIMEZONE`, `Africa/Tunis` par défaut).
+- **Une visite comptée par étudiant et par jour.** Une seconde addition le même jour est enregistrée dans le chiffre d’affaires, sans nouveau rond sur la carte. Le jour est celui du café (`CAFE_TIMEZONE`, `Africa/Tunis` par défaut).
 - **Une addition minimum** pour qu’une visite compte, 1 DT par défaut.
 - **Des paliers de récompenses** par nombre de visites. La carte compte autant de visites que le dernier palier. Quand elle est pleine, la visite suivante ouvre une nouvelle carte. Une récompense gagnée reste à retirer jusqu’à sa remise. Dès qu’une récompense a été remise, le nombre de visites des paliers ne change plus jusqu’à la campagne suivante ; les noms, si.
 - **Une campagne à la fois.** Le gérant la termine depuis le tableau de bord. Les inscriptions et les visites s’arrêtent, les récompenses gagnées restent à remettre. Il peut ensuite en ouvrir une nouvelle : les cartes repartent de zéro, les pass restent valables.
@@ -100,4 +100,4 @@ Chaque test lance un vrai serveur sur une base temporaire : parcours complet, li
 - `public/student/` : parcours étudiant. `public/team/` : scanner, tableau de bord, réglages. `public/shared/core.js` : éléments communs. `public/style.css` : toute la mise en forme.
 - `simulation/` : données et page de démonstration.
 
-Les polices Arimo (licence Apache 2.0) et DotGothic16 (licence SIL Open Font 1.1) sont servies depuis `public/fonts/`.
+Les polices Gabarito et Caveat (licence SIL Open Font 1.1) sont servies depuis `public/fonts/`.
