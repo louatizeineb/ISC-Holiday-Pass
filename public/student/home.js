@@ -1,4 +1,4 @@
-import { $, alertSlot, api, cardRewards, esc, footer, hero, mapLink, notice, ordinal, rings, strip, submit } from '/shared/core.js'
+import { $, alertSlot, api, cardRewards, esc, footer, hero, mapLink, notice, ordinal, plural, rings, strip, submit } from '/shared/core.js'
 
 const legal = (info) =>
   footer(info.cafe.name, '<a href="/confidentialite">Confidentialité</a><a href="#retrouver">J’ai déjà un pass</a>')
@@ -16,8 +16,18 @@ export function cafeBlock(cafe, lead = '') {
 export const tierRows = (tiers) =>
   tiers.map((tier) => `<li><b>${ordinal(tier.visits)}</b><span>${esc(tier.reward)}<small>À votre ${ordinal(tier.visits)} visite.</small></span></li>`).join('')
 
+// The headline is the offer: the first reward and what it takes. A name
+// too long for a headline is in the list below.
+function offer(info) {
+  const first = info.tiers[0]
+  if (!first || info.campaign.closed) return ''
+  const reward = first.reward.length <= 28 ? first.reward[0].toLowerCase() + first.reward.slice(1) : 'une récompense'
+  return `${plural(first.visits, 'visite', 'visites')},<br />${esc(reward)}`
+}
+
 export function home(info) {
   const closed = info.campaign.closed
+  const headline = offer(info)
   const size = info.tiers.at(-1)?.visits ?? 0
   const form = closed
     ? `<div class="form">${notice('Les inscriptions sont closes pour le moment. Si vous avez déjà un pass, il reste valable.', { quiet: true })}<a class="link" href="#retrouver"><span>Retrouver mon pass</span></a></div>`
@@ -38,7 +48,7 @@ export function home(info) {
         <a class="link" href="#retrouver"><span>J’ai déjà un pass</span></a>
       </form>`
   return `<main>
-    ${hero(esc(info.campaign.name), 'Votre pass fidélité des vacances. Sans appli à télécharger.')}
+    ${headline ? hero(headline, `${esc(info.campaign.name)}, votre pass fidélité des vacances. Sans appli à télécharger.`) : hero(esc(info.campaign.name), 'Votre pass fidélité des vacances. Sans appli à télécharger.')}
     <div class="table table--short" aria-hidden="true"></div>
     <section class="section" aria-label="Inscription">
       <h2 class="section-title">Créer mon pass</h2>

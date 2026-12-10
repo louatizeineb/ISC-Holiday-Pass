@@ -689,6 +689,13 @@ button.table:active .coaster {
   outline-color: var(--ink);
 }
 
+/* Earned today, handed over from tomorrow. */
+.hand--later {
+  background: none;
+  border: 2px dashed var(--saffron);
+  padding: 12px 14px 14px;
+}
+
 /* ── Rewards and other lists ── */
 .steps {
   list-style: none;
@@ -1494,7 +1501,8 @@ dialog::backdrop {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .amount-label {
@@ -1504,7 +1512,8 @@ dialog::backdrop {
 }
 
 .amount-value {
-  font-size: 48px;
+  margin-left: auto;
+  font-size: min(48px, 13vw);
   line-height: 48px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -1513,6 +1522,11 @@ dialog::backdrop {
 }
 
 .amount-value.is-empty {
+  color: #8d8777;
+}
+
+.amount-value i {
+  font-style: normal;
   color: #8d8777;
 }
 
@@ -2015,6 +2029,68 @@ dialog::backdrop {
   color: var(--muted);
   max-width: 62ch;
   text-wrap: pretty;
+}
+
+/* One question, two answers. */
+.choice {
+  margin: 16px 0 24px;
+}
+
+.choice-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0 0;
+  font-size: 16px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.choice input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  margin-top: -2px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.choice input::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform 140ms var(--ease),
+    opacity 100ms linear;
+}
+
+.choice input:checked::after {
+  transform: none;
+  opacity: 1;
+}
+
+.choice small {
+  display: block;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--muted);
 }
 
 .grid-2 {

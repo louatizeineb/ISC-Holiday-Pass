@@ -9,6 +9,8 @@ const rim = (p) => [p.cafe.name, p.campaign.name]
 
 // The one sentence under the card: where the student stands.
 function standing(p) {
+  if (!p.available.length && p.pending.length)
+    return p.pending.length === 1 ? 'Récompense gagnée ! Elle vous attend au comptoir à partir de demain.' : p.pending.length + ' récompenses gagnées ! Elles vous attendent au comptoir à partir de demain.'
   if (p.available.length) return p.available.length === 1 ? 'Une récompense vous attend au comptoir.' : p.available.length + ' récompenses vous attendent au comptoir.'
   if (p.campaign.closed) return p.visits ? 'La campagne est terminée. Merci d’être passé !' : 'La campagne est terminée. Gardez votre pass, il servira pour la prochaine.'
   const ahead =
@@ -33,7 +35,10 @@ function card(p) {
 }
 
 const waiting = (p) =>
-  p.available.map((reward) => `<div class="hand"><span><small>À retirer au comptoir</small>${esc(reward.reward)}</span></div>`).join('')
+  p.available.map((reward) => `<div class="hand"><span><small>À retirer au comptoir</small>${esc(reward.reward)}</span></div>`).join('') +
+  p.pending.map((reward) => `<div class="hand hand--later"><span><small>À retirer à partir de demain</small>${esc(reward.reward)}</span></div>`).join('')
+
+const isPending = (p, tier) => p.pending.some((reward) => reward.round === p.round && reward.visits === tier.visits)
 
 function tierRows(p) {
   return p.card
@@ -41,7 +46,9 @@ function tierRows(p) {
       const state = tier.redeemed
         ? 'Retiré. Régalez-vous !'
         : tier.earned
-          ? 'Débloqué : demandez-le au comptoir.'
+          ? isPending(p, tier)
+            ? 'Gagné aujourd’hui : à retirer à partir de demain.'
+            : 'Débloqué : demandez-le au comptoir.'
           : p.campaign.closed
             ? `À la ${ordinal(tier.visits)} visite.`
             : tier.visits - p.position === 1
@@ -56,10 +63,11 @@ function passages(p) {
   if (!p.history.length)
     return '<p class="section-note">Rien encore. Votre première visite s’affichera ici dès qu’elle sera enregistrée.</p>'
   const older = p.history.length - RECENT
-  return `<p class="section-note">${plural(p.history.length, 'addition', 'additions')}, ${money(p.total)} en tout.</p><ul class="rows">${p.history
+  const summary = p.total ? `${plural(p.history.length, 'addition', 'additions')}, ${money(p.total)} en tout.` : plural(p.history.length, 'passage', 'passages') + '.'
+  return `<p class="section-note">${summary}</p><ul class="rows">${p.history
     .map(
       (visit, i) =>
-        `<li class="row"${i >= RECENT && !allPassages ? ' hidden' : ''}><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ', visite du jour déjà comptée'}</span></span><span class="row-end">${money(visit.amount)}</span></li>`,
+        `<li class="row"${i >= RECENT && !allPassages ? ' hidden' : ''}><span class="row-main">${when(visit.at)}<span class="row-sub">${visit.items.length ? itemsLabel(visit) : 'Au comptoir'}${visit.counted ? '' : ', visite du jour déjà comptée'}</span></span>${visit.amount ? `<span class="row-end">${money(visit.amount)}</span>` : ''}</li>`,
     )
     .join('')}</ul>${older > 0 && !allPassages ? `<button type="button" class="link more" id="olderPassages"><span>Voir les ${plural(older, 'passage plus ancien', 'passages plus anciens')}</span></button>` : ''}`
 }
@@ -84,6 +92,54 @@ function menu(p) {
     .join('')}</ul></section>`
 }
 
+// A pass is a web page: without this step a student has nothing to find
+// it by a week later. Shown until they say it is done.
+const KEPT = 'pass-kept'
+function kept() {
+  try {
+    return localStorage.getItem(KEPT) === '1'
+  } catch {
+    return false
+  }
+}
+const iOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+const homeScreen = () =>
+  iOS()
+    ? 'Dans Safari : touchez Partager, puis « Sur l’écran d’accueil ».'
+    : /Android/.test(navigator.userAgent)
+      ? 'Dans Chrome : ouvrez le menu ⋮, puis « Ajouter à l’écran d’accueil ».'
+      : 'Dans le menu de votre navigateur : « Ajouter à l’écran d’accueil » ou aux favoris.'
+
+const keep = () =>
+  kept()
+    ? ''
+    : `<section class="section" id="garder" aria-label="Garder mon pass">
+      <h2 class="section-title">Gardez votre pass</h2>
+      <p class="section-note">Il vit sur cette page, sans appli. Deux gestes pour le retrouver au comptoir.</p>
+      <ol class="steps">
+        <li><b>1</b><span>Enregistrez le QR code dans vos photos<small>Il se scanne aussi depuis une photo.</small></span></li>
+        <li><b>2</b><span>Ajoutez cette page à l’écran d’accueil<small>${homeScreen()}</small></span></li>
+      </ol>
+      <div class="section-actions"><button type="button" class="btn" id="saveQr">Enregistrer le QR code</button><button type="button" class="link" id="keptDone"><span>C’est fait</span></button></div>
+    </section>`
+
+// iOS only offers « Enregistrer l’image » through the share sheet; a plain
+// download lands in Files, where nobody looks at the counter.
+async function saveQr(p) {
+  const name = 'holiday-pass.png'
+  try {
+    const file = new File([await (await fetch(p.qr)).blob()], name, { type: 'image/png' })
+    if (iOS() && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] })
+  } catch (error) {
+    if (error.name === 'AbortError') return
+  }
+  const link = Object.assign(document.createElement('a'), { href: p.qr, download: name })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  toast('QR code enregistré dans vos téléchargements.')
+}
+
 export function pass(p) {
   const arrived = p.scanned && Date.now() - Date.parse(p.scanned) < 10 * 60 * 1000
   return `<main>
@@ -91,10 +147,11 @@ export function pass(p) {
     <button type="button" class="table" id="present" aria-label="Afficher mon QR code en grand">
       ${coaster(`<img src="${p.qr}" alt="" />`, rim(p))}
     </button>
+    ${keep()}
     <section class="section" id="carte" aria-label="Ma carte">
       ${card(p)}
       <p class="next">${standing(p)}</p>
-      ${p.today.reached && !p.campaign.closed && !p.available.length ? '<p class="section-note">La visite du jour est comptée.</p>' : ''}
+      ${p.today.reached && !p.campaign.closed && !p.available.length && !p.pending.length ? '<p class="section-note">La visite du jour est comptée.</p>' : ''}
       ${waiting(p)}
     </section>
     <section class="section" id="recompenses" aria-label="Les récompenses">
@@ -119,10 +176,20 @@ export function pass(p) {
 export function wirePass(p) {
   $('#present').onclick = () => {
     const dialog = sheet(
-      `<div class="present"><h2 class="section-title">${esc(p.name)}</h2><div class="table">${coaster(`<img src="${p.qr}" alt="QR code de mon pass" />`, rim(p))}</div><p class="pass-number">ISC-${esc(p.id)}</p><p class="section-note">Si le scan hésite, montez la luminosité de l’écran.</p><a class="link" download="holiday-pass.png" href="${p.qr}"><span>Enregistrer l’image</span></a></div>`,
+      `<div class="present"><h2 class="section-title">${esc(p.name)}</h2><div class="table">${coaster(`<img src="${p.qr}" alt="QR code de mon pass" />`, rim(p))}</div><p class="pass-number">ISC-${esc(p.id)}</p><p class="section-note">Si le scan hésite, montez la luminosité de l’écran.</p><button type="button" class="link" id="presentSave"><span>Enregistrer l’image</span></button></div>`,
       { label: 'Mon QR code' },
     )
     dialog.dataset.present = ''
+    $('#presentSave', dialog).onclick = () => saveQr(p)
+  }
+  if ($('#saveQr')) {
+    $('#saveQr').onclick = () => saveQr(p)
+    $('#keptDone').onclick = () => {
+      try {
+        localStorage.setItem(KEPT, '1')
+      } catch {}
+      $('#garder').remove()
+    }
   }
   const older = $('#olderPassages')
   if (older)
@@ -153,11 +220,11 @@ function land(p) {
   el.setAttribute('aria-live', 'assertive')
   el.innerHTML =
     `<span class="landing-ring">${ring(p.visits, 1.5)}<span class="landing-count">${p.visits}<small>${p.visits === 1 ? 're' : 'e'}</small></span></span>` +
-    `<h2>${unlocked ? 'Récompense débloquée' : 'Visite enregistrée'}</h2>` +
+    `<h2>${unlocked ? (isPending(p, unlocked) ? 'Récompense gagnée' : 'Récompense débloquée') : 'Visite enregistrée'}</h2>` +
     `<p>${
       unlocked
-        ? esc(unlocked.reward) + '. Demandez-la au comptoir.'
-        : `${money(visit.amount)}. Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
+        ? esc(unlocked.reward) + (isPending(p, unlocked) ? '. À retirer à partir de demain.' : '. Demandez-la au comptoir.')
+        : `${visit.amount ? money(visit.amount) + '. ' : ''}Encore ${plural(p.next.remaining, 'visite', 'visites')} avant votre récompense : ${esc(p.next.reward)}.`
     }</p>` +
     '<span class="landing-hint">Touchez pour continuer</span>'
   document.body.append(el)

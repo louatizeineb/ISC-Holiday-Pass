@@ -37,6 +37,7 @@ export function mountDashboard(root) {
     const counted = data.ledger.filter((visit) => visit.counted).length
     const payments = data.ledger.length
     const revenue = data.ledger.reduce((sum, visit) => sum + visit.amount, 0)
+    const billed = data.ledger.filter((visit) => visit.amount).length
     const perBuyer = new Map()
     for (const visit of data.ledger) if (visit.counted) perBuyer.set(visit.student, (perBuyer.get(visit.student) || 0) + 1)
     const buyers = [...perBuyer.values()]
@@ -56,26 +57,32 @@ export function mountDashboard(root) {
         'Visites comptées',
         count(counted),
         '',
-        payments > counted ? `${plural(payments, 'addition enregistrée', 'additions enregistrées')}, une visite par jour` : 'scannées au comptoir',
+        payments > counted ? `sur ${plural(payments, 'passage', 'passages')} au comptoir` : 'scannées au comptoir',
       ) +
       kpi(
-        'Taux de transfert',
-        rate === null ? '—' : rate,
-        rate === null ? '' : '%',
-        isc.length ? `${count(moved)} des ${plural(isc.length, 'inscrit', 'inscrits')} via l’affiche sont venus` : 'Aucune inscription via l’affiche pour l’instant',
+        'Venus de l’affiche',
+        isc.length ? count(moved) : '—',
+        isc.length ? 'sur ' + count(isc.length) : '',
+        isc.length
+          ? `${rate} % des inscrits à l’affiche sont venus au café`
+          : 'Personne ne s’est encore inscrit avec l’affiche',
       ) +
       kpi(
-        'Fréquence de retour',
-        buyers.length ? (counted / buyers.length).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—',
-        '',
-        buyers.length ? `visites par étudiant venu, ${percent(returning, buyers.length)} % sont revenus` : 'visites par étudiant venu',
+        'Sont revenus',
+        buyers.length ? count(returning) : '—',
+        buyers.length ? 'sur ' + count(buyers.length) : '',
+        buyers.length
+          ? `${(counted / buyers.length).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} visites en moyenne par étudiant venu`
+          : 'Aucune visite pour l’instant',
       ) +
-      kpi(
-        'Chiffre d’affaires',
-        count(Math.round(revenue / 1000)),
-        'DT',
-        payments ? `panier moyen ${money(Math.round(revenue / payments / 100) * 100)}` : 'aucune addition pour l’instant',
-      )
+      (billed || data.campaign.askAmount
+        ? kpi(
+            'Encaissé avec le pass',
+            count(Math.round(revenue / 1000)),
+            'DT',
+            billed ? `${money(Math.round(revenue / billed / 100) * 100)} par addition en moyenne` : 'Aucune addition pour l’instant',
+          )
+        : kpi('Encaissé avec le pass', '—', '', 'L’addition n’est pas saisie au comptoir. Changez-le dans les réglages.'))
     )
   }
 
@@ -111,7 +118,7 @@ export function mountDashboard(root) {
 
   function ledger() {
     if (!data.ledger.length)
-      return '<p class="section-note">Rien encore. Les additions s’afficheront ici dès le premier scan.</p>'
+      return '<p class="section-note">Rien encore. Les passages s’afficheront ici dès le premier scan.</p>'
     const nth = new Map()
     const numbered = data.ledger
       .slice()
@@ -125,7 +132,7 @@ export function mountDashboard(root) {
       .slice(0, 12)
       .map(
         (visit) =>
-          `<tr><td class="nowrap">${localDay(visit.at) === localDay(new Date()) ? clock(visit.at) : when(visit.at)}</td><td>${visit.gone ? esc(visit.name) : `<button type="button" class="cell-link" data-customer="${visit.student}">${esc(visit.name)}</button>`}</td><td class="nowrap">${visit.nth ? ordinal(visit.nth) : 'déjà comptée'}</td><td class="nowrap">${money(visit.amount)}</td></tr>`,
+          `<tr><td class="nowrap">${localDay(visit.at) === localDay(new Date()) ? clock(visit.at) : when(visit.at)}</td><td>${visit.gone ? esc(visit.name) : `<button type="button" class="cell-link" data-customer="${visit.student}">${esc(visit.name)}</button>`}</td><td class="nowrap">${visit.nth ? ordinal(visit.nth) : 'déjà comptée'}</td><td class="nowrap">${visit.amount ? money(visit.amount) : '—'}</td></tr>`,
       )
       .join('')}</tbody></table></div>`
   }
@@ -158,7 +165,7 @@ export function mountDashboard(root) {
           `<tr><td><button type="button" class="cell-link" data-customer="${s.id}">${esc(s.name)}</button></td>
            <td class="nowrap stack-hide">${esc(s.phone) || '—'}</td>
            <td class="end nowrap">${count(s.visits)}<span class="stack-only"> ${s.visits > 1 ? 'visites' : 'visite'}</span></td>
-           <td class="nowrap stack-full">${money(s.total)}${s.latest ? '<span class="stack-only">, ' + when(s.latest) + '</span>' : ''}</td>
+           <td class="nowrap stack-full">${s.total ? money(s.total) : s.latest ? '<span class="stack-hide">—</span>' : '—'}${s.latest ? `<span class="stack-only">${s.total ? ', ' : ''}${when(s.latest)}</span>` : ''}</td>
            <td class="nowrap stack-hide">${s.latest ? when(s.latest) : '—'}</td>
            <td class="stack-full">${s.ready.length ? s.ready.map((r) => `<span class="tag">${esc(r)}</span>`).join(' ') : s.visits ? `<span class="row-sub">dans ${plural(s.next, 'visite', 'visites')}</span>` : '<span class="row-sub">pas encore venu</span>'}</td></tr>`,
       )
@@ -233,7 +240,7 @@ export function mountDashboard(root) {
       </section>
       <section class="section" aria-label="Affiche">
         <h2 class="section-title">L’affiche</h2>
-        <p class="section-note">À poser au comptoir : ${esc(data.origin.name)}. Son QR code crée le pass et permet de mesurer le taux de transfert.</p>
+        <p class="section-note">À poser au comptoir : ${esc(data.origin.name)}. Son QR code crée le pass et montre combien d’inscrits viennent ensuite au café.</p>
         <button type="button" class="link" id="poster"><span>Voir et imprimer l’affiche</span></button>
       </section>
       <section class="section" aria-label="Sauvegarde">
