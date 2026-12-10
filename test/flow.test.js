@@ -31,6 +31,10 @@ test('sign-up, scan, payment and live update survive a restart', async (t) => {
   const staff = await app.client().login('staff')
   const admin = await app.client().login('admin')
   await staff('team/admin', null, 403)
+  await student('team/pass-link', { origin: app.base }, 401)
+  const handoff = await staff('team/pass-link', { origin: app.base })
+  assert.equal(decode(handoff.qr), app.base + '/#retrouver')
+  assert.equal(handoff.url, app.base + '/#retrouver')
   await staff('team/admin/signup-sign', { origin: app.base }, 403)
   assert.equal(decode((await admin('team/admin/signup-sign', { origin: app.base })).qr), app.base + '/?origine=isc')
 

@@ -168,7 +168,10 @@ window.addEventListener('hashchange', () => {
     renderWelcome()
 })
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && current && !$('dialog[open]')) render()
+  if (!document.hidden && current) render()
+})
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && current) render()
 })
 
 // A recovery link from the counter works even when this browser already

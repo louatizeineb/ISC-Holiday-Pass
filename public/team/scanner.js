@@ -1,6 +1,6 @@
-import { $, $$, api, cardDates, cardRewards, dinars, esc, hero, money, notice, ordinal, plural, reducedMotion, rings, strip, toast } from '/shared/core.js'
+import { $, $$, api, cardDates, cardRewards, dinars, esc, hero, money, notice, ordinal, plural, rings, strip, toast } from '/shared/core.js'
 import { teamApi } from '/team/api.js'
-import { openRecovery } from '/team/recovery.js'
+import { openPassLink, openRecovery } from '/team/recovery.js'
 
 const PASS = /^(?:ISC-)?([A-F0-9]{16})$/
 const receiptId = () => crypto.randomUUID()
@@ -28,7 +28,7 @@ export function mountScanner(root, { demo = false } = {}) {
   let receipt
   let typed = ''
   let items = new Map()
-  let returnTimer
+  const phoneLink = '<button type="button" class="link" data-phone><span>Afficher le QR pour ouvrir le pass sur le téléphone du client</span></button>'
 
   function stopCamera() {
     stream?.getTracks().forEach((track) => track.stop())
@@ -38,7 +38,6 @@ export function mountScanner(root, { demo = false } = {}) {
   // ── Ready: the camera is already looking ──
   function ready(message = '') {
     student = null
-    clearTimeout(returnTimer)
     root.innerHTML = `<main class="scan">
       <h1>Scanner un pass</h1>
       <div class="viewfinder">
@@ -246,6 +245,7 @@ export function mountScanner(root, { demo = false } = {}) {
       <div role="alert" id="payError">${error ? notice(esc(error)) : ''}</div>
       <button type="button" class="btn" id="validate" disabled>Valider la visite<small id="validateNote">saisissez l’addition</small></button>`
       }
+      ${phoneLink}
       <div class="counter-foot"><button type="button" class="link" id="cancel"><span>${nothing ? 'Scanner le suivant' : 'Annuler ce scan'}</span></button></div>
       </div>
     </main>`
@@ -327,19 +327,9 @@ export function mountScanner(root, { demo = false } = {}) {
       ${card(p, counted ? p.position : 0)}
       <div id="handovers">${handovers(p)}</div>
       <button type="button" class="btn" id="next">Scanner le suivant</button>
-      <div class="countdown" id="countdown" hidden></div>
+      ${phoneLink}
     </main>`
     $('#next', root).onclick = () => ready()
-    autoReturn()
-  }
-
-  // With a reward to hand over the screen waits for the barista.
-  function autoReturn() {
-    clearTimeout(returnTimer)
-    const bar = $('#countdown', root)
-    if (!bar || student.available.length) return
-    if (!reducedMotion()) bar.hidden = false
-    returnTimer = setTimeout(() => alive && $('#countdown', root) && ready(), 5000)
   }
 
   async function redeem(button) {
@@ -354,7 +344,6 @@ export function mountScanner(root, { demo = false } = {}) {
       const slot = $('#handovers', root)
       if (slot) {
         slot.innerHTML = handovers(student)
-        autoReturn()
       } else counter()
     } catch (error) {
       button.disabled = false
@@ -363,6 +352,7 @@ export function mountScanner(root, { demo = false } = {}) {
   }
 
   const onClick = (event) => {
+    if (student && event.target.closest('[data-phone]')) return openPassLink(student)
     const key = event.target.closest('[data-key]')
     if (key) return press(key.dataset.key)
     const item = event.target.closest('[data-item]')
@@ -394,7 +384,6 @@ export function mountScanner(root, { demo = false } = {}) {
 
   return () => {
     alive = false
-    clearTimeout(returnTimer)
     stopCamera()
     root.removeEventListener('click', onClick)
     document.removeEventListener('keydown', onKey)
