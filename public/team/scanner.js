@@ -67,7 +67,7 @@ export function mountScanner(root, { demo = false } = {}) {
         if (!line) return
         line.textContent = rules.closed
           ? 'Campagne terminée. Plus de nouvelles visites, les récompenses gagnées restent à remettre.'
-          : `${rules.dailyLimit === 1 ? 'Une visite comptée' : rules.dailyLimit + ' visites comptées'} par étudiant et par jour, à partir de ${money(rules.minAmount)}.`
+          : `${rules.dailyLimit === 1 ? 'Une visite comptée' : rules.dailyLimit + ' visites comptées'} par étudiant et par jour${rules.askAmount ? ', à partir de ' + money(rules.minAmount) : ''}.${rules.rewardWait ? ' Récompenses remises à partir du lendemain.' : ''}`
       })
       .catch(() => {})
     $('#byNumber', root).onclick = () => {
@@ -193,6 +193,9 @@ export function mountScanner(root, { demo = false } = {}) {
         (reward) =>
           `<div class="hand"><span><small>À remettre maintenant</small>${esc(reward.reward)}</span><button type="button" data-redeem="${reward.round}:${reward.visits}">Remis</button></div>`,
       )
+      .join('') +
+    p.pending
+      .map((reward) => `<div class="hand hand--later"><span><small>Gagné aujourd’hui, à remettre à partir de demain</small>${esc(reward.reward)}</span></div>`)
       .join('')
 
   const card = (p, fresh = 0) =>
@@ -201,6 +204,9 @@ export function mountScanner(root, { demo = false } = {}) {
   function counter(error = '') {
     const p = student
     const closed = p.campaign.closed
+    const asks = p.campaign.askAmount
+    // Without a bill, a second scan the same day has nothing to record.
+    const nothing = closed || (!asks && p.today.reached)
     const meta = p.visits
       ? `${plural(p.visits, 'visite', 'visites')}, ${p.next.newCard ? 'carte pleine' : p.next.remaining === 1 ? 'récompense à la prochaine' : `prochaine récompense dans ${p.next.remaining}`}`
       : 'Première visite'
@@ -208,7 +214,7 @@ export function mountScanner(root, { demo = false } = {}) {
       ? notice('La campagne est terminée : plus de visites à enregistrer. Les récompenses restent à remettre.')
       : p.today.reached
         ? notice(
-            `Déjà ${p.today.limit === 1 ? 'une visite comptée' : p.today.limit + ' visites comptées'} aujourd’hui. L’addition sera enregistrée, sans nouveau rond sur la carte.`,
+            `Déjà ${p.today.limit === 1 ? 'une visite comptée' : p.today.limit + ' visites comptées'} aujourd’hui. ${asks ? 'L’addition sera enregistrée, sans nouveau rond sur la carte.' : 'Rien à enregistrer.'}`,
           )
         : ''
     root.innerHTML = `<main class="counter">
@@ -218,9 +224,12 @@ export function mountScanner(root, { demo = false } = {}) {
       ${rule}${handovers(p)}
       ${card(p)}
       ${
-        closed
+        nothing
           ? ''
-          : `<div class="amount"><span class="amount-label">Addition</span><output class="amount-value is-empty" id="amount" aria-live="polite">0 <small>DT</small></output></div>
+          : !asks
+            ? `<div role="alert" id="payError">${error ? notice(esc(error)) : ''}</div>
+      <button type="button" class="btn" id="validate">Valider la visite<small>${ordinal(p.visits + 1)} visite</small></button>`
+            : `<div class="amount"><span class="amount-label">Addition</span><output class="amount-value is-empty" id="amount" aria-live="polite">0 <small>DT</small></output></div>
       <div class="keypad" role="group" aria-label="Montant de l’addition">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" class="key" data-key="${n}">${n}</button>`).join('')}
         <button type="button" class="key" data-key="," aria-label="Virgule">,</button>
@@ -237,18 +246,18 @@ export function mountScanner(root, { demo = false } = {}) {
       <div role="alert" id="payError">${error ? notice(esc(error)) : ''}</div>
       <button type="button" class="btn" id="validate" disabled>Valider la visite<small id="validateNote">saisissez l’addition</small></button>`
       }
-      <div class="counter-foot"><button type="button" class="link" id="cancel"><span>${closed ? 'Scanner le suivant' : 'Annuler ce scan'}</span></button></div>
+      <div class="counter-foot"><button type="button" class="link" id="cancel"><span>${nothing ? 'Scanner le suivant' : 'Annuler ce scan'}</span></button></div>
       </div>
     </main>`
     $('#cancel', root).onclick = () => ready()
-    if (!closed) paint()
+    if (!nothing && asks) paint()
   }
 
   function paint() {
     const value = $('#amount', root)
     const total = amount()
     const [whole, decimals] = typed.split(',')
-    value.innerHTML = `${typed ? Number(whole || 0).toLocaleString('fr-FR') + (decimals !== undefined ? ',' + decimals : '') : '0'} <small>DT</small>`
+    value.innerHTML = `${typed ? Number(whole || 0).toLocaleString('fr-FR') + (decimals !== undefined ? ',' + decimals + `<i>${'0'.repeat(3 - decimals.length)}</i>` : '') : '0'} <small>DT</small>`
     value.classList.toggle('is-empty', !typed)
     for (const chip of $$('[data-item]', root)) {
       const qty = items.get(chip.dataset.item) || 0
@@ -296,8 +305,7 @@ export function mountScanner(root, { demo = false } = {}) {
     try {
       const result = await teamApi('team/student/' + student.id + '/visit', {
         receipt,
-        amount: amount(),
-        items: Object.fromEntries(items),
+        ...(student.campaign.askAmount ? { amount: amount(), items: Object.fromEntries(items) } : {}),
       })
       if (!alive) return
       student = result
@@ -315,7 +323,7 @@ export function mountScanner(root, { demo = false } = {}) {
     navigator.vibrate?.(counted ? [50, 40, 90] : 50)
     root.innerHTML = `<main class="scan-done" aria-live="assertive">
       <h1 class="done-title">${counted ? 'Visite enregistrée' : 'Addition enregistrée'}</h1>
-      <p class="done-meta"><b>${esc(p.name)}</b>, ${counted ? ordinal(p.visits) + ' visite' : 'visite du jour déjà comptée'}, ${money(paid)}</p>
+      <p class="done-meta"><b>${esc(p.name)}</b>, ${counted ? ordinal(p.visits) + ' visite' : 'visite du jour déjà comptée'}${paid ? ', ' + money(paid) : ''}</p>
       ${card(p, counted ? p.position : 0)}
       <div id="handovers">${handovers(p)}</div>
       <button type="button" class="btn" id="next">Scanner le suivant</button>

@@ -53,9 +53,19 @@ export function mountSettings(root) {
             </fieldset>
             <fieldset>
               <legend>Les règles</legend>
+              <div class="choice" role="radiogroup" aria-labelledby="askTitle">
+                <p class="choice-title" id="askTitle">Au comptoir, l’équipe saisit-elle l’addition ?</p>
+                <label><input type="radio" name="askAmount" value="1"${s.campaign.askAmount ? ' checked' : ''} /><span>Oui, à chaque visite<small>Vous suivez ce que le pass rapporte, et vous pouvez fixer une addition minimum.</small></span></label>
+                <label><input type="radio" name="askAmount" value="0"${s.campaign.askAmount ? '' : ' checked'} /><span>Non, un scan suffit<small>Plus rapide aux heures de pointe. Le tableau de bord compte les visites, sans les montants.</small></span></label>
+              </div>
+              <div class="choice" role="radiogroup" aria-labelledby="waitTitle">
+                <p class="choice-title" id="waitTitle">Quand une récompense est-elle remise ?</p>
+                <label><input type="radio" name="rewardWait" value="0"${s.campaign.rewardWait ? '' : ' checked'} /><span>Le jour où elle est gagnée<small>L’étudiant peut la demander tout de suite.</small></span></label>
+                <label><input type="radio" name="rewardWait" value="1"${s.campaign.rewardWait ? ' checked' : ''} /><span>À partir du lendemain<small>L’étudiant revient pour en profiter.</small></span></label>
+              </div>
               <div class="grid-2">
-                <label class="field">Visites comptées par jour et par étudiant<input name="dailyLimit" type="number" inputmode="numeric" min="1" max="10" value="${s.campaign.dailyLimit}" required /><span class="field-hint">Au-delà, l’addition est enregistrée sans nouveau rond sur la carte.</span></label>
-                <label class="field">Addition minimum pour une visite (DT)<input name="minAmount" inputmode="decimal" value="${String(s.campaign.minAmount / 1000).replace('.', ',')}" required /></label>
+                <label class="field">Visites comptées par jour et par étudiant<input name="dailyLimit" type="number" inputmode="numeric" min="1" max="10" value="${s.campaign.dailyLimit}" required /><span class="field-hint">Au-delà, la carte ne gagne plus de rond dans la journée.</span></label>
+                <label class="field" id="minField"${s.campaign.askAmount ? '' : ' hidden'}>Addition minimum pour une visite (DT)<input name="minAmount" inputmode="decimal" value="${String(s.campaign.minAmount / 1000).replace('.', ',')}" required /></label>
               </div>
             </fieldset>
             <fieldset>
@@ -78,6 +88,7 @@ export function mountSettings(root) {
     const form = $('#settings', root)
     const status = $('#saveStatus', root)
     form.addEventListener('input', () => {
+      $('#minField', root).hidden = form.elements.askAmount.value !== '1'
       dirty = true
       status.textContent = 'Modifications non enregistrées.'
     })
@@ -103,7 +114,7 @@ export function mountSettings(root) {
       const value = (name) => form.elements[name].value
       const body = {
         contact: value('contact'),
-        campaign: { name: value('campaign'), dailyLimit: Number(value('dailyLimit')), minAmount: price(value('minAmount')) },
+        campaign: { name: value('campaign'), dailyLimit: Number(value('dailyLimit')), minAmount: price(value('minAmount')), askAmount: value('askAmount') === '1', rewardWait: value('rewardWait') === '1' },
         origin: { name: value('origin') },
         cafe: { name: value('cafe'), address: value('address'), mapUrl: value('mapUrl').trim() },
         tiers: $$('#tiers .line', root).map((line) => ({

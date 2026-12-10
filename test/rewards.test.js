@@ -36,3 +36,13 @@ test('a full card stays full, then the next visit opens a new one', () => {
 test('no tiers means no card', () => {
   assert.equal(progress([], 4).size, 0)
 })
+
+test('a reward earned by a visit that is not ready yet waits in pending', () => {
+  const p = progress(tiers, 3, new Set(), 2)
+  assert.deepEqual(p.available, [])
+  assert.deepEqual(p.pending, [{ round: 0, visits: 3, reward: 'Café' }])
+  assert.deepEqual(progress(tiers, 3, new Set(), 3).pending, [])
+  const second = progress(tiers, 8, new Set(['0:3']), 7)
+  assert.deepEqual(second.available, [{ round: 0, visits: 5, reward: 'Pâtisserie' }])
+  assert.deepEqual(second.pending, [{ round: 1, visits: 3, reward: 'Café' }])
+})

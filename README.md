@@ -30,9 +30,11 @@ Le serveur de démonstration écoute sur http://127.0.0.1:3100 avec une base tem
 - **Une visite comptée par étudiant et par jour.** Une seconde addition le même jour est enregistrée dans le chiffre d’affaires, sans nouveau rond sur la carte. Le jour est celui du café (`CAFE_TIMEZONE`, `Africa/Tunis` par défaut).
 - **Une addition minimum** pour qu’une visite compte, 1 DT par défaut.
 - **Des paliers de récompenses** par nombre de visites. La carte compte autant de visites que le dernier palier. Quand elle est pleine, la visite suivante ouvre une nouvelle carte. Une récompense gagnée reste à retirer jusqu’à sa remise. Dès qu’une récompense a été remise, le nombre de visites des paliers ne change plus jusqu’à la campagne suivante ; les noms, si.
+- **L’addition, au choix du gérant.** Soit l’équipe la saisit à chaque visite, soit un scan suffit : la visite est alors enregistrée sans montant et l’addition minimum ne s’applique pas.
+- **La remise des récompenses, au choix du gérant.** Le jour où la récompense est gagnée, ou à partir du lendemain pour que l’étudiant revienne.
 - **Une campagne à la fois.** Le gérant la termine depuis le tableau de bord. Les inscriptions et les visites s’arrêtent, les récompenses gagnées restent à remettre. Il peut ensuite en ouvrir une nouvelle : les cartes repartent de zéro, les pass restent valables.
 
-Le gérant change tout cela dans `/equipe/#reglages` : nom de la campagne, noms des cafés, adresse, paliers, limite par jour, addition minimum, carte. Les valeurs de départ sont des exemples, signalés comme tels tant que les réglages n’ont pas été enregistrés.
+Le gérant change tout cela dans `/equipe/#reglages` : nom de la campagne, noms des cafés, adresse, paliers, limite par jour, saisie de l’addition, addition minimum, remise des récompenses, carte. Les valeurs de départ sont des exemples, signalés comme tels tant que les réglages n’ont pas été enregistrés.
 
 ## Pass perdu
 
